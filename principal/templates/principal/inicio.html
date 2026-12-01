@@ -221,8 +221,17 @@
     </div>
     {% endif %}
 
+    {% for message in messages %}
+    <div class="rounded bg-green-100 text-green-700 border border-green-300 p-3 text-sm">
+      {{ message }}
+    </div>
+    {% endfor %}
+
+    <div id="client-validation" role="alert" aria-live="polite"
+      class="hidden rounded bg-red-100 text-red-700 border border-red-300 p-3 text-sm"></div>
+
     <!-- FORMULARIO -->
-    <form method="POST" action="{% url 'inicio' %}" class="flex flex-col gap-gutter-lg">
+    <form id="auth-form" method="POST" action="{% url 'inicio' %}" novalidate class="flex flex-col gap-gutter-lg">
 
       {% csrf_token %}
 
@@ -262,6 +271,7 @@
           <input
             type="email"
             name="email"
+            id="input-email"
             placeholder="tu@correo.com"
             inputmode="email"
             autocomplete="email"
@@ -303,15 +313,55 @@
             placeholder="Tu contraseña"
             autocomplete="current-password"
             required
-            class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline pl-11 pr-gutter-lg py-gutter-md font-body text-body-md outline-none focus:border-pitch-green focus:ring-1 focus:ring-pitch-green"
+            class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline pl-11 pr-12 py-gutter-md font-body text-body-md outline-none focus:border-pitch-green focus:ring-1 focus:ring-pitch-green"
           >
+
+          <button type="button" id="toggle-password"
+            onclick="togglePasswordVisibility('input-password', 'toggle-password')"
+            aria-label="Mostrar contraseña"
+            class="absolute right-gutter-lg text-neutral-50 hover:text-pitch-green transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+          </button>
+
+        </div>
+
+      </label>
+
+      <!-- CONFIRMAR CONTRASEÑA -->
+      <label id="field-confirm" class="hidden flex-col gap-gutter-xs">
+
+        <span class="font-body text-label-lg" data-i18n="labelConfirm">
+          Confirmar contraseña
+        </span>
+
+        <div class="relative flex items-center">
+
+          <span class="material-symbols-outlined text-[20px] text-neutral-50 absolute left-gutter-lg pointer-events-none">
+            lock
+          </span>
+
+          <input
+            type="password"
+            name="password_confirm"
+            id="input-password-confirm"
+            placeholder="Confirma tu contraseña"
+            autocomplete="new-password"
+            class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline pl-11 pr-12 py-gutter-md font-body text-body-md outline-none focus:border-pitch-green focus:ring-1 focus:ring-pitch-green"
+          >
+
+          <button type="button" id="toggle-password-confirm"
+            onclick="togglePasswordVisibility('input-password-confirm', 'toggle-password-confirm')"
+            aria-label="Mostrar contraseña"
+            class="absolute right-gutter-lg text-neutral-50 hover:text-pitch-green transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+          </button>
 
         </div>
 
       </label>
 
       <!-- BOTON PRINCIPAL -->
-      <button type="submit"
+      <button id="submit-button" type="submit"
         class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md font-body text-label-lg transition-colors hover:opacity-90">
 
         <span class="w-2 h-2 rounded-full bg-pitch-green"></span>
@@ -363,6 +413,17 @@
       Al continuar aceptas las normas de juego limpio y privacidad.
     </p>
 
+    {% if user.is_authenticated %}
+    <form method="POST" action="{% url 'cerrar_sesion' %}" class="mt-gutter-sm">
+      {% csrf_token %}
+      <button type="submit"
+        class="rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-xs font-body text-label-sm hover:border-pitch-green transition-colors"
+        data-i18n="btnLogout">
+        Cerrar sesión
+      </button>
+    </form>
+    {% endif %}
+
   </footer>
 
 </div>
@@ -382,11 +443,20 @@
       labelName: 'Nombre completo',
       labelEmail: 'Correo electrónico',
       labelPass: 'Contraseña',
+      labelConfirm: 'Confirmar contraseña',
       forgotPass: '¿La olvidaste?',
       btnLogin: 'Entrar a Pachangón',
       btnRegister: 'Registrarme y verificar',
+      btnLogout: 'Cerrar sesión',
       orWith: 'o continúa con',
-      terms: 'Al continuar aceptas las normas de juego limpio y privacidad.'
+      terms: 'Al continuar aceptas las normas de juego limpio y privacidad.',
+      validationName: 'Introduce tu nombre.',
+      validationEmail: 'Introduce un correo electrónico válido.',
+      validationPassword: 'Introduce tu contraseña.',
+      validationConfirm: 'Confirma tu contraseña.',
+      validationMismatch: 'Las contraseñas no coinciden.',
+      showPassword: 'Mostrar contraseña',
+      hidePassword: 'Ocultar contraseña'
     },
 
     en: {
@@ -399,11 +469,20 @@
       labelName: 'Full name',
       labelEmail: 'Email address',
       labelPass: 'Password',
+      labelConfirm: 'Confirm password',
       forgotPass: 'Forgot password?',
       btnLogin: 'Enter Pachangón',
       btnRegister: 'Sign up & verify',
+      btnLogout: 'Sign out',
       orWith: 'or continue with',
-      terms: 'By continuing you agree to our fair-play and privacy terms.'
+      terms: 'By continuing you agree to our fair-play and privacy terms.',
+      validationName: 'Enter your name.',
+      validationEmail: 'Enter a valid email address.',
+      validationPassword: 'Enter your password.',
+      validationConfirm: 'Confirm your password.',
+      validationMismatch: 'Passwords do not match.',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password'
     }
 
   };
@@ -467,6 +546,20 @@
 
     });
 
+    ['input-password', 'input-password-confirm'].forEach(inputId => {
+      const input = document.getElementById(inputId);
+      const buttonId = inputId === 'input-password'
+        ? 'toggle-password'
+        : 'toggle-password-confirm';
+      const button = document.getElementById(buttonId);
+      button.setAttribute(
+        'aria-label',
+        input.type === 'password'
+          ? i18n[currentLang].showPassword
+          : i18n[currentLang].hidePassword
+      );
+    });
+
     document.getElementById('lang-label').textContent =
       currentLang === 'es' ? 'ES → EN' : 'EN → ES';
 
@@ -493,8 +586,11 @@
     const regBtn = document.getElementById('tab-register');
     const nameField = document.getElementById('field-name');
     const nameInput = document.getElementById('input-nombre');
+    const confirmField = document.getElementById('field-confirm');
+    const confirmInput = document.getElementById('input-password-confirm');
     const typeInput = document.getElementById('tipo-form');
     const passwordInput = document.getElementById('input-password');
+    const submitButton = document.getElementById('submit-button');
 
     const activeCls = [
       'bg-light-surface',
@@ -518,6 +614,9 @@
       nameField.classList.add('flex');
 
       nameInput.required = true;
+      confirmField.classList.remove('hidden');
+      confirmField.classList.add('flex');
+      confirmInput.required = true;
 
       regBtn.classList.add(...activeCls);
       regBtn.classList.remove(...inactiveCls);
@@ -533,6 +632,9 @@
       nameField.classList.remove('flex');
 
       nameInput.required = false;
+      confirmField.classList.add('hidden');
+      confirmField.classList.remove('flex');
+      confirmInput.required = false;
 
       loginBtn.classList.add(...activeCls);
       loginBtn.classList.remove(...inactiveCls);
@@ -545,6 +647,32 @@
     }
 
     applyLang();
+    clearClientValidation();
+    submitButton.disabled = false;
+
+  }
+
+  function togglePasswordVisibility(inputId, buttonId) {
+
+    const input = document.getElementById(inputId);
+    const button = document.getElementById(buttonId);
+    const icon = button.querySelector('.material-symbols-outlined');
+    const isPassword = input.type === 'password';
+
+    input.type = isPassword ? 'text' : 'password';
+    icon.textContent = isPassword ? 'visibility_off' : 'visibility';
+    button.setAttribute(
+      'aria-label',
+      isPassword ? i18n[currentLang].hidePassword : i18n[currentLang].showPassword
+    );
+
+  }
+
+  function clearClientValidation() {
+
+    const validation = document.getElementById('client-validation');
+    validation.textContent = '';
+    validation.classList.add('hidden');
 
   }
 
@@ -558,6 +686,52 @@
   if (initialTab === 'register') {
     switchAuthTab('register');
   }
+
+  const authForm = document.getElementById('auth-form');
+  const emailInput = document.getElementById('input-email');
+  const nameInput = document.getElementById('input-nombre');
+  const passwordInput = document.getElementById('input-password');
+  const confirmInput = document.getElementById('input-password-confirm');
+  const submitButton = document.getElementById('submit-button');
+
+  authForm.addEventListener('submit', event => {
+
+    let validationMessage = '';
+
+    if (currentTab === 'register' && !nameInput.value.trim()) {
+      validationMessage = i18n[currentLang].validationName;
+    } else if (!emailInput.value.trim() || emailInput.validity.typeMismatch) {
+      validationMessage = i18n[currentLang].validationEmail;
+    } else if (!passwordInput.value) {
+      validationMessage = i18n[currentLang].validationPassword;
+    } else if (currentTab === 'register' && !confirmInput.value) {
+      validationMessage = i18n[currentLang].validationConfirm;
+    } else if (
+      currentTab === 'register' &&
+      passwordInput.value !== confirmInput.value
+    ) {
+      validationMessage = i18n[currentLang].validationMismatch;
+    }
+
+    if (validationMessage) {
+      event.preventDefault();
+      const validation = document.getElementById('client-validation');
+      validation.textContent = validationMessage;
+      validation.classList.remove('hidden');
+      return;
+    }
+
+    if (authForm.dataset.submitting === 'true') {
+      event.preventDefault();
+      return;
+    }
+
+    authForm.dataset.submitting = 'true';
+    submitButton.disabled = true;
+
+  });
+
+  authForm.addEventListener('input', clearClientValidation);
 
 </script>
 

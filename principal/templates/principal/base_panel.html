@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Pachangón{% endblock %}</title>
+  <script>
+    if (localStorage.getItem('pachangon_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'principal/css/interior_preferences.css' %}">
+  <script src="{% static 'principal/js/interior_preferences.js' %}" defer></script>
+</head>
+<body data-page="{{ request.resolver_match.url_name }}" class="min-h-screen bg-slate-50 font-['Nunito'] text-slate-900">
+  <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-5">
+      <a href="{% url 'panel' %}" class="row-start-1 flex shrink-0 items-center gap-3 lg:col-start-1" aria-label="Pachangón — Inicio" data-i18n-aria="brand.home">
+        <img src="{% static 'principal/img/pachangon_pin.png' %}" alt="Pachangón" class="h-9 w-9 object-contain">
+        <span class="font-['Anton'] text-xl tracking-wide">PACHANGÓN</span>
+      </a>
+
+      <nav class="row-start-3 -mx-5 overflow-x-auto border-t border-slate-100 px-5 pt-3 sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:justify-self-center lg:border-0 lg:px-0 lg:pt-0" aria-label="Navegación principal" data-i18n-aria="nav.label">
+        <div class="flex min-w-max items-center justify-center gap-1">
+          <a href="{% url 'panel' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'panel' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'panel' %}aria-current="page"{% endif %} data-i18n="nav.home">Inicio</a>
+          <a href="{% url 'campos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'campos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'campos' %}aria-current="page"{% endif %} data-i18n="nav.fields">Campos</a>
+          <a href="{% url 'partidos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'partidos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'partidos' %}aria-current="page"{% endif %} data-i18n="nav.matches">Partidos</a>
+          <a href="{% url 'mis_partidos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'mis_partidos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'mis_partidos' %}aria-current="page"{% endif %} data-i18n="nav.myMatches">Mis partidos</a>
+          <a href="{% url 'mis_equipos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'mis_equipos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'mis_equipos' %}aria-current="page"{% endif %} data-i18n="nav.myTeams">Mis equipos</a>
+        </div>
+      </nav>
+
+      <div class="row-start-2 flex max-w-full flex-wrap items-center justify-start gap-2 sm:col-start-2 sm:row-start-1 sm:justify-end lg:col-start-3">
+        <a id="profile-link" href="{% url 'perfil' %}" class="inline-flex max-w-44 items-center gap-1.5 rounded-full px-2 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 hover:text-green-700 {% if request.resolver_match.url_name == 'perfil' %}bg-green-100 text-green-800{% endif %}" aria-label="Mi perfil" {% if request.resolver_match.url_name == 'perfil' %}aria-current="page"{% endif %} data-i18n-aria="profile.link">
+          <span class="material-symbols-outlined text-xl" aria-hidden="true">account_circle</span>
+          <span class="hidden truncate sm:inline">{{ request.user.get_full_name|default:request.user.email }}</span>
+          <span class="sr-only sm:hidden" data-i18n="profile.link">Mi perfil</span>
+        </a>
+        <a href="{% url 'ajustes' %}" class="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-green-700 {% if request.resolver_match.url_name == 'ajustes' %}bg-green-100 text-green-800{% endif %}" aria-label="Ajustes" {% if request.resolver_match.url_name == 'ajustes' %}aria-current="page"{% endif %} data-i18n-aria="nav.settings">
+          <span class="material-symbols-outlined text-xl" aria-hidden="true">settings</span>
+        </a>
+        <div id="panel-language" class="language-switch" role="group" aria-label="Idioma" data-i18n-aria="language.label">
+          <button type="button" class="language-switch-option" data-language="es" aria-label="Español" data-i18n-aria="language.spanish" aria-pressed="true">ES</button>
+          <button type="button" class="language-switch-option" data-language="en" aria-label="English" data-i18n-aria="language.english" aria-pressed="false">EN</button>
+        </div>
+        <div id="theme-toggle" class="theme-switch" role="group" aria-label="Apariencia" data-i18n-aria="theme.choose">
+          <button type="button" class="theme-switch-option" data-theme-choice="light" aria-label="Modo claro" data-i18n-aria="theme.lightMode" aria-pressed="true">
+            <span class="material-symbols-outlined" aria-hidden="true">light_mode</span>
+          </button>
+          <button type="button" class="theme-switch-option" data-theme-choice="dark" aria-label="Modo oscuro" data-i18n-aria="theme.darkMode" aria-pressed="false">
+            <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+        <form method="POST" action="{% url 'cerrar_sesion' %}">
+        {% csrf_token %}
+          <button type="submit" class="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-slate-300 px-3 text-sm font-bold transition hover:border-green-500 hover:text-green-700" aria-label="Cerrar sesión" data-i18n-aria="auth.logout">
+            <span class="material-symbols-outlined text-lg sm:hidden" aria-hidden="true">logout</span>
+            <span class="hidden sm:inline" data-i18n="auth.logout">Cerrar sesión</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-5 pb-16">
+    {% for message in messages %}
+    <div role="status" class="mt-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800" data-i18n-message="{{ message }}">
+      {{ message }}
+    </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block global_scripts %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

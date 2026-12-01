@@ -1,0 +1,45 @@
+{% extends "principal/base_panel.html" %}
+
+{% block title %}Mi perfil — Pachangón{% endblock %}
+
+{% block content %}
+<section class="pt-8">
+  <p class="text-sm font-extrabold uppercase tracking-widest text-green-700" data-i18n="profile.account">Tu cuenta</p>
+  <h1 class="mt-1 font-['Anton'] text-4xl tracking-wide sm:text-5xl" data-i18n="profile.title">Mi perfil</h1>
+
+  <div class="mt-7 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center gap-4">
+        <div class="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-800">
+          <span class="material-symbols-outlined text-4xl" aria-hidden="true">account_circle</span>
+        </div>
+        <div class="min-w-0">
+          <h2 class="truncate text-xl font-extrabold">{{ request.user.get_full_name|default:request.user.email }}</h2>
+          <p class="truncate text-sm text-slate-500">{{ request.user.email }}</p>
+        </div>
+      </div>
+      <dl class="mt-6 space-y-4 border-t border-slate-100 pt-5 text-sm">
+        <div class="flex justify-between gap-4"><dt class="text-slate-500" data-i18n="profile.name">Nombre</dt><dd class="text-right font-bold">{% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}<span data-i18n="profile.notSpecified">No indicado</span>{% endif %}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500" data-i18n="profile.email">Correo</dt><dd class="break-all text-right font-bold">{{ request.user.email }}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500" data-i18n="profile.created">Cuenta creada</dt><dd class="text-right font-bold">{{ request.user.date_joined|date:"d/m/Y" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-extrabold" data-i18n="profile.activity">Tu actividad</h2>
+        <span class="rounded-full bg-amber-200 px-3 py-1 text-xs font-extrabold text-amber-950" data-i18n="profile.demoStats">Estadísticas de demostración</span>
+      </div>
+      <p class="mt-2 text-sm text-amber-900" data-i18n="profile.demoDisclaimer">Estas cifras son ejemplos visuales y no representan datos reales de tu cuenta.</p>
+      <div class="mt-6 grid gap-3 sm:grid-cols-3">
+        {% for estadistica in estadisticas_demostracion %}
+        <article class="rounded-xl bg-white p-4">
+          <p class="text-2xl font-extrabold text-green-800">{{ estadistica.valor }}</p>
+          <p class="mt-1 text-xs font-bold text-slate-500" data-i18n="{{ estadistica.i18n_key }}">{{ estadistica.nombre }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

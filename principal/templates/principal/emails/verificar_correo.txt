@@ -1,0 +1,7 @@
+Hola {{ nombre }},
+
+Gracias por registrarte en Pachangón. Verifica tu dirección de correo abriendo este enlace:
+
+{{ verification_url }}
+
+El enlace caduca en 24 horas y solo se puede utilizar una vez. Si no solicitaste esta cuenta, puedes ignorar este mensaje.

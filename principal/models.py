@@ -1,4 +1,23 @@
+from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+
+class EmailVerification(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='email_verification',
+    )
+    email_verified = models.BooleanField(default=False)
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def create_email_verification(sender, instance, created, **kwargs):
+    if created:
+        EmailVerification.objects.get_or_create(user=instance)
+
 
 class Campo(models.Model):
     nombre = models.CharField(max_length=100)

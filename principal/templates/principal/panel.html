@@ -1,0 +1,164 @@
+{% extends "principal/base_panel.html" %}
+
+{% block title %}Inicio — Pachangón{% endblock %}
+
+{% block content %}
+
+    <section class="relative mt-8 overflow-hidden rounded-3xl bg-slate-950 px-6 py-12 text-white sm:px-10 sm:py-16">
+      <div class="absolute -right-20 -top-28 h-80 w-80 rounded-full bg-green-400/20 blur-3xl" aria-hidden="true"></div>
+      <div class="relative max-w-3xl">
+        <p class="mb-3 text-sm font-extrabold uppercase tracking-[0.2em] text-green-400" data-i18n="home.community">Tu comunidad de fútbol</p>
+        <h1 class="font-['Anton'] text-4xl leading-tight tracking-wide sm:text-5xl">
+          <span data-i18n="home.greeting">Hola,</span> {{ request.user.first_name|default:request.user.email }}
+        </h1>
+        <p class="mt-4 max-w-xl text-slate-300">
+          <span data-i18n="home.description">Encuentra un campo o descubre partidos para volver a la cancha.</span>
+        </p>
+
+        <form id="field-search" class="mt-8 flex flex-col gap-3 rounded-2xl bg-white p-3 sm:flex-row">
+          <label for="field-query" class="sr-only" data-i18n="search.fields">Buscar campos</label>
+          <input id="field-query" type="search" placeholder="Busca por campo o zona" data-i18n-placeholder="search.homePlaceholder"
+            class="min-w-0 flex-1 rounded-xl border-0 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-green-500">
+          <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-6 py-3 font-extrabold text-slate-950 transition hover:bg-green-400">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <span data-i18n="search.submit">Buscar campos</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="pt-8">
+      <div class="mb-5">
+        <p class="text-sm font-extrabold uppercase tracking-widest text-green-700" data-i18n="home.explore">Explora Pachangón</p>
+        <h2 class="mt-1 text-2xl font-extrabold sm:text-3xl" data-i18n="home.quickLinks">Accesos rápidos</h2>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <a href="{% url 'campos' %}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-green-400 hover:shadow-sm">
+          <span class="material-symbols-outlined text-2xl text-green-700" aria-hidden="true">stadium</span>
+          <h3 class="mt-2 font-extrabold" data-i18n="home.quickFields">Campos</h3>
+          <p class="mt-1 text-sm text-slate-500" data-i18n="home.quickFieldsDescription">Explora las fichas de demostración.</p>
+        </a>
+        <a href="{% url 'partidos' %}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-green-400 hover:shadow-sm">
+          <span class="material-symbols-outlined text-2xl text-green-700" aria-hidden="true">sports_soccer</span>
+          <h3 class="mt-2 font-extrabold" data-i18n="home.quickMatches">Partidos</h3>
+          <p class="mt-1 text-sm text-slate-500" data-i18n="home.quickMatchesDescription">Consulta los ejemplos disponibles.</p>
+        </a>
+        <a href="{% url 'mis_partidos' %}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-green-400 hover:shadow-sm">
+          <span class="material-symbols-outlined text-2xl text-green-700" aria-hidden="true">event</span>
+          <h3 class="mt-2 font-extrabold" data-i18n="home.quickMyMatches">Mis partidos</h3>
+          <p class="mt-1 text-sm text-slate-500" data-i18n="home.quickMyMatchesDescription">Revisa tu actividad.</p>
+        </a>
+        <a href="{% url 'mis_equipos' %}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-green-400 hover:shadow-sm">
+          <span class="material-symbols-outlined text-2xl text-green-700" aria-hidden="true">groups</span>
+          <h3 class="mt-2 font-extrabold" data-i18n="home.quickTeams">Mis equipos</h3>
+          <p class="mt-1 text-sm text-slate-500" data-i18n="home.quickTeamsDescription">Accede a tus equipos guardados.</p>
+        </a>
+        <a href="{% url 'perfil' %}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-green-400 hover:shadow-sm">
+          <span class="material-symbols-outlined text-2xl text-green-700" aria-hidden="true">account_circle</span>
+          <h3 class="mt-2 font-extrabold" data-i18n="home.quickProfile">Mi perfil</h3>
+          <p class="mt-1 text-sm text-slate-500" data-i18n="home.quickProfileDescription">Consulta la información de tu cuenta.</p>
+        </a>
+        <a href="{% url 'ajustes' %}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-green-400 hover:shadow-sm">
+          <span class="material-symbols-outlined text-2xl text-green-700" aria-hidden="true">settings</span>
+          <h3 class="mt-2 font-extrabold" data-i18n="home.quickSettings">Ajustes</h3>
+          <p class="mt-1 text-sm text-slate-500" data-i18n="home.quickSettingsDescription">Personaliza las opciones visuales.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="pt-12">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-sm font-extrabold uppercase tracking-widest text-green-700" data-i18n="home.nearby">Explora cerca de ti</p>
+          <h2 class="mt-1 text-2xl font-extrabold sm:text-3xl" data-i18n="home.featuredFields">Campos destacados</h2>
+        </div>
+        <span class="text-sm text-slate-500" data-i18n="common.sampleContent">Contenido de muestra</span>
+      </div>
+
+      <div id="field-results" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {% for campo in campos_destacados %}
+        <article data-field-card data-search="{{ campo.busqueda }} {{ campo.busqueda_en }}" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+          <div class="flex h-36 items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 text-green-400">
+            <span class="material-symbols-outlined text-6xl" aria-hidden="true">{{ campo.icono }}</span>
+          </div>
+          <div class="p-5">
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="text-lg font-extrabold" data-i18n-en="{{ campo.nombre_en }}">{{ campo.nombre }}</h3>
+              <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-extrabold text-green-800" data-i18n="field.featured">Destacado</span>
+            </div>
+            <p class="mt-2 text-sm text-slate-500" data-i18n-en="{{ campo.ubicacion_en }}">{{ campo.ubicacion }}</p>
+            <p class="mt-5 font-extrabold text-slate-800" data-i18n="field.price" data-amount="{{ campo.precio_importe }}">{{ campo.precio }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <p id="no-field-results" class="mt-4 hidden rounded-xl bg-slate-100 p-4 text-sm text-slate-600">
+        <span data-i18n="search.noFields">No encontramos campos que coincidan con tu búsqueda.</span>
+      </p>
+    </section>
+
+    <section class="pt-14">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-sm font-extrabold uppercase tracking-widest text-green-700" data-i18n="home.joinGame">Únete al juego</p>
+          <h2 class="mt-1 text-2xl font-extrabold sm:text-3xl" data-i18n="home.availableMatches">Partidos disponibles</h2>
+        </div>
+        <span class="text-sm text-slate-500" data-i18n="home.realMatchesSoon">Próximamente conectados a partidos reales</span>
+      </div>
+
+      <div class="grid gap-5 lg:grid-cols-2">
+        {% for partido in partidos_disponibles %}
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div class="flex items-start gap-4">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-green-400">
+              <span class="material-symbols-outlined" aria-hidden="true">sports_soccer</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 class="text-lg font-extrabold" data-i18n-en="{{ partido.titulo_en }}">{{ partido.titulo }}</h3>
+              <p class="mt-1 text-sm text-slate-500" data-i18n-en="{{ partido.ubicacion_en }}">{{ partido.ubicacion }}</p>
+              <div class="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold">
+                <span class="inline-flex items-center gap-1 text-slate-700">
+                  <span class="material-symbols-outlined text-base text-green-700" aria-hidden="true">schedule</span>
+                  <span data-i18n="{{ partido.fecha_i18n }}" data-time="{{ partido.hora }}">{{ partido.fecha }}</span>
+                </span>
+                <span class="inline-flex items-center gap-1 text-green-800">
+                  <span class="material-symbols-outlined text-base" aria-hidden="true">group</span>
+                  <span data-i18n="match.spots" data-count="{{ partido.plazas_count }}">{{ partido.plazas }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const searchForm = document.getElementById('field-search');
+    const searchInput = document.getElementById('field-query');
+    const fieldCards = Array.from(document.querySelectorAll('[data-field-card]'));
+    const noResults = document.getElementById('no-field-results');
+
+    function filterFields() {
+      const query = searchInput.value.trim().toLocaleLowerCase();
+      let visibleCount = 0;
+
+      fieldCards.forEach(card => {
+        const matches = card.dataset.search.toLocaleLowerCase().includes(query);
+        card.hidden = !matches;
+        if (matches) visibleCount += 1;
+      });
+
+      noResults.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      filterFields();
+    });
+    searchInput.addEventListener('input', filterFields);
+ </script>
+{% endblock %}
