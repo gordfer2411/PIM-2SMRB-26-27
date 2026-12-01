@@ -1,0 +1,565 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pachangón — Inicio de sesión y registro</title>
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'pitch-green': '#39E36B',
+            'pitch-dark': '#1C2128',
+            'neutral-10': '#171C23',
+            'neutral-20': '#2C3138',
+            'neutral-30': '#42474F',
+            'neutral-50': '#727780',
+            'neutral-70': '#A7ABB5',
+            'neutral-80': '#C2C7D0',
+            'neutral-90': '#DEE2EC',
+            'neutral-95': '#EDF1FB',
+            'light-surface': '#FFFFFF',
+            'light-on-surface': '#1C2128',
+            'light-surface-container-low': '#EDF1FB',
+            'light-surface-container': '#DEE2EC',
+            'light-on-surface-variant': '#42474F',
+            'light-primary': '#1C2128',
+            'light-on-primary': '#FFFFFF',
+            'light-outline': '#C2C7D0',
+            'light-outline-variant': '#DEE2EC',
+            'dark-surface': '#1C2128',
+            'dark-on-surface': '#FFFFFF',
+            'dark-surface-container-low': '#171C23',
+            'dark-surface-container': '#2C3138',
+            'dark-on-surface-variant': '#C2C7D0',
+            'dark-primary': '#FFFFFF',
+            'dark-on-primary': '#1C2128',
+            'dark-outline': '#42474F',
+            'dark-outline-variant': '#2C3138',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px',
+            'section': '32px',
+            'page-margin': '16px',
+          },
+          fontFamily: {
+            'display': ['Anton', 'sans-serif'],
+            'headline': ['Anton', 'sans-serif'],
+            'title': ['Nunito', 'sans-serif'],
+            'body': ['Nunito', 'sans-serif'],
+            'label': ['Nunito', 'sans-serif'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['30px', { lineHeight: '34px' }],
+            'headline-md': ['22px', { lineHeight: '26px' }],
+            'body-md': ['14px', { lineHeight: '20px' }],
+            'label-lg': ['14px', { lineHeight: '18px', fontWeight: '700' }],
+            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+<div class="min-h-[884px] min-h-screen flex flex-col justify-between max-w-md mx-auto px-page-margin py-gutter-lg">
+
+  <!-- CABECERA -->
+  <header class="flex items-center justify-between gap-gutter-sm">
+
+    <div class="flex items-center gap-gutter-sm">
+
+      <!-- LOGO ORIGINAL DE PACHANGÓN -->
+      <img
+        src="{% static 'principal/img/pachangon_pin.png' %}"
+        alt="Pachangón"
+        class="w-8 h-8 object-contain"
+      >
+
+      <span class="font-headline text-headline-md tracking-wide text-light-on-surface dark:text-pitch-green">
+        PACHANGÓN
+      </span>
+
+    </div>
+
+    <!-- IDIOMA Y TEMA -->
+    <div class="flex items-center gap-gutter-xs">
+
+      <button id="lang-toggle" type="button" onclick="toggleLang()"
+        class="rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-xs font-body text-label-sm hover:border-pitch-green transition-colors">
+        <span id="lang-label">ES / EN</span>
+      </button>
+
+      <button id="theme-toggle" type="button" onclick="toggleTheme()"
+        aria-label="Cambiar tema"
+        class="w-9 h-9 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-center hover:border-pitch-green transition-colors">
+
+        <span class="material-symbols-outlined text-[18px]" id="theme-icon">
+          dark_mode
+        </span>
+
+      </button>
+
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 flex flex-col justify-center py-gutter-xl gap-gutter-xl">
+
+    <!-- TITULO -->
+    <div class="flex flex-col gap-gutter-sm">
+
+      <div class="flex items-center gap-gutter-sm">
+
+        <span class="w-1.5 h-7 rounded-full bg-pitch-green" aria-hidden="true"></span>
+
+        <h1 class="font-headline text-display-lg-mobile text-light-on-surface dark:text-pitch-green"
+            data-i18n="heroTitle">
+          SALTA AL CAMPO HOY
+        </h1>
+
+      </div>
+
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+         data-i18n="heroSub">
+        Alquila campos cerca de ti o únete a un partido en segundos.
+      </p>
+
+    </div>
+
+    <!-- PESTAÑAS -->
+    <div class="grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline">
+
+      <button type="button" id="tab-login"
+        onclick="switchAuthTab('login')"
+        class="py-gutter-sm rounded-sm font-body text-label-lg bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-b-2 border-pitch-green transition-colors">
+
+        <span data-i18n="tabLogin">Iniciar sesión</span>
+
+      </button>
+
+      <button type="button" id="tab-register"
+        onclick="switchAuthTab('register')"
+        class="py-gutter-sm rounded-sm font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors">
+
+        <span data-i18n="tabRegister">Crear cuenta</span>
+
+      </button>
+
+    </div>
+
+    <!-- AVISO DE REGISTRO -->
+    <div id="verify-banner"
+      class="rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline p-gutter-md flex items-start gap-gutter-md">
+
+      <span class="material-symbols-outlined text-[20px] text-pitch-green shrink-0">
+        mark_email_unread
+      </span>
+
+      <div class="flex flex-col gap-gutter-xs">
+
+        <p class="font-body text-label-lg" data-i18n="verifyTitle">
+          Revisa tu correo para verificar tu cuenta
+        </p>
+
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+           data-i18n="verifyDesc">
+          Te enviaremos un enlace de activación al completar tu registro.
+        </p>
+
+      </div>
+    </div>
+
+    <!-- MENSAJES DE DJANGO -->
+    {% if error %}
+    <div class="rounded bg-red-100 text-red-700 border border-red-300 p-3 text-sm">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    {% if mensaje %}
+    <div class="rounded bg-green-100 text-green-700 border border-green-300 p-3 text-sm">
+      {{ mensaje }}
+    </div>
+    {% endif %}
+
+    <!-- FORMULARIO -->
+    <form method="POST" action="{% url 'inicio' %}" class="flex flex-col gap-gutter-lg">
+
+      {% csrf_token %}
+
+      <input type="hidden" name="tipo" id="tipo-form" value="login">
+
+      <!-- NOMBRE -->
+      <label id="field-name" class="hidden flex-col gap-gutter-xs">
+
+        <span class="font-body text-label-lg" data-i18n="labelName">
+          Nombre completo
+        </span>
+
+        <input
+          type="text"
+          name="nombre"
+          id="input-nombre"
+          placeholder="Sofía Martínez"
+          autocomplete="name"
+          class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline px-gutter-lg py-gutter-md font-body text-body-md outline-none focus:border-pitch-green focus:ring-1 focus:ring-pitch-green"
+        >
+
+      </label>
+
+      <!-- CORREO -->
+      <label class="flex flex-col gap-gutter-xs">
+
+        <span class="font-body text-label-lg" data-i18n="labelEmail">
+          Correo electrónico
+        </span>
+
+        <div class="relative flex items-center">
+
+          <span class="material-symbols-outlined text-[20px] text-neutral-50 absolute left-gutter-lg pointer-events-none">
+            mail
+          </span>
+
+          <input
+            type="email"
+            name="email"
+            placeholder="tu@correo.com"
+            inputmode="email"
+            autocomplete="email"
+            required
+            class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline pl-11 pr-gutter-lg py-gutter-md font-body text-body-md outline-none focus:border-pitch-green focus:ring-1 focus:ring-pitch-green"
+          >
+
+        </div>
+
+      </label>
+
+      <!-- CONTRASEÑA -->
+      <label class="flex flex-col gap-gutter-xs">
+
+        <div class="flex items-center justify-between">
+
+          <span class="font-body text-label-lg" data-i18n="labelPass">
+            Contraseña
+          </span>
+
+          <a href="#reset"
+            class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant underline decoration-pitch-green"
+            data-i18n="forgotPass">
+            ¿La olvidaste?
+          </a>
+
+        </div>
+
+        <div class="relative flex items-center">
+
+          <span class="material-symbols-outlined text-[20px] text-neutral-50 absolute left-gutter-lg pointer-events-none">
+            lock
+          </span>
+
+          <input
+            type="password"
+            name="password"
+            id="input-password"
+            placeholder="Tu contraseña"
+            autocomplete="current-password"
+            required
+            class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline pl-11 pr-gutter-lg py-gutter-md font-body text-body-md outline-none focus:border-pitch-green focus:ring-1 focus:ring-pitch-green"
+          >
+
+        </div>
+
+      </label>
+
+      <!-- BOTON PRINCIPAL -->
+      <button type="submit"
+        class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md font-body text-label-lg transition-colors hover:opacity-90">
+
+        <span class="w-2 h-2 rounded-full bg-pitch-green"></span>
+
+        <span id="submit-label" data-i18n="btnLogin">
+          Entrar a Pachangón
+        </span>
+
+      </button>
+
+    </form>
+
+    <!-- SEPARADOR SOCIAL -->
+    <div class="flex items-center gap-gutter-md">
+
+      <div class="flex-1 h-px bg-light-outline-variant dark:bg-dark-outline"></div>
+
+      <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        data-i18n="orWith">
+        o continúa con
+      </span>
+
+      <div class="flex-1 h-px bg-light-outline-variant dark:bg-dark-outline"></div>
+
+    </div>
+
+    <!-- GOOGLE Y APPLE -->
+    <div class="grid grid-cols-2 gap-gutter-md">
+
+      <button type="button"
+        class="inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg hover:border-pitch-green transition-colors">
+        Google
+      </button>
+
+      <button type="button"
+        class="inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg hover:border-pitch-green transition-colors">
+        Apple
+      </button>
+
+    </div>
+
+  </main>
+
+  <!-- PIE -->
+  <footer class="text-center">
+
+    <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+       data-i18n="terms">
+      Al continuar aceptas las normas de juego limpio y privacidad.
+    </p>
+
+  </footer>
+
+</div>
+
+<script>
+
+  // TRADUCCIONES
+  const i18n = {
+
+    es: {
+      heroTitle: 'SALTA AL CAMPO HOY',
+      heroSub: 'Alquila campos cerca de ti o únete a un partido en segundos.',
+      tabLogin: 'Iniciar sesión',
+      tabRegister: 'Crear cuenta',
+      verifyTitle: 'Revisa tu correo para verificar tu cuenta',
+      verifyDesc: 'Te enviaremos un enlace de activación al completar tu registro.',
+      labelName: 'Nombre completo',
+      labelEmail: 'Correo electrónico',
+      labelPass: 'Contraseña',
+      forgotPass: '¿La olvidaste?',
+      btnLogin: 'Entrar a Pachangón',
+      btnRegister: 'Registrarme y verificar',
+      orWith: 'o continúa con',
+      terms: 'Al continuar aceptas las normas de juego limpio y privacidad.'
+    },
+
+    en: {
+      heroTitle: 'HIT THE PITCH TODAY',
+      heroSub: 'Rent nearby pitches or join a pickup match in seconds.',
+      tabLogin: 'Sign in',
+      tabRegister: 'Sign up',
+      verifyTitle: 'Check your email to verify your account',
+      verifyDesc: 'We will send an activation link as soon as you register.',
+      labelName: 'Full name',
+      labelEmail: 'Email address',
+      labelPass: 'Password',
+      forgotPass: 'Forgot password?',
+      btnLogin: 'Enter Pachangón',
+      btnRegister: 'Sign up & verify',
+      orWith: 'or continue with',
+      terms: 'By continuing you agree to our fair-play and privacy terms.'
+    }
+
+  };
+
+  let currentLang = 'es';
+  let currentTab = 'login';
+
+  // RECUPERAR PREFERENCIAS
+  try {
+
+    if (localStorage.getItem('pachangon_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+
+    const savedLang = localStorage.getItem('pachangon_lang');
+
+    if (savedLang === 'en' || savedLang === 'es') {
+      currentLang = savedLang;
+    }
+
+  } catch (e) {}
+
+  // MODO OSCURO
+  function syncThemeIcon() {
+
+    const isDark = document.documentElement.classList.contains('dark');
+
+    document.getElementById('theme-icon').textContent =
+      isDark ? 'light_mode' : 'dark_mode';
+
+  }
+
+  function toggleTheme() {
+
+    document.documentElement.classList.toggle('dark');
+
+    const isDark = document.documentElement.classList.contains('dark');
+
+    try {
+      localStorage.setItem('pachangon_theme', isDark ? 'dark' : 'light');
+    } catch (e) {}
+
+    syncThemeIcon();
+
+  }
+
+  // IDIOMA
+  function applyLang() {
+
+    document.documentElement.lang = currentLang;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+
+      const key = el.getAttribute('data-i18n');
+
+      if (key === 'btnLogin' && currentTab === 'register') {
+        el.textContent = i18n[currentLang].btnRegister;
+      } else if (i18n[currentLang][key]) {
+        el.textContent = i18n[currentLang][key];
+      }
+
+    });
+
+    document.getElementById('lang-label').textContent =
+      currentLang === 'es' ? 'ES → EN' : 'EN → ES';
+
+  }
+
+  function toggleLang() {
+
+    currentLang = currentLang === 'es' ? 'en' : 'es';
+
+    try {
+      localStorage.setItem('pachangon_lang', currentLang);
+    } catch (e) {}
+
+    applyLang();
+
+  }
+
+  // CAMBIAR ENTRE LOGIN Y REGISTRO
+  function switchAuthTab(tab) {
+
+    currentTab = tab;
+
+    const loginBtn = document.getElementById('tab-login');
+    const regBtn = document.getElementById('tab-register');
+    const nameField = document.getElementById('field-name');
+    const nameInput = document.getElementById('input-nombre');
+    const typeInput = document.getElementById('tipo-form');
+    const passwordInput = document.getElementById('input-password');
+
+    const activeCls = [
+      'bg-light-surface',
+      'dark:bg-dark-surface',
+      'text-light-on-surface',
+      'dark:text-dark-on-surface',
+      'border-b-2',
+      'border-pitch-green'
+    ];
+
+    const inactiveCls = [
+      'text-light-on-surface-variant',
+      'dark:text-dark-on-surface-variant'
+    ];
+
+    typeInput.value = tab;
+
+    if (tab === 'register') {
+
+      nameField.classList.remove('hidden');
+      nameField.classList.add('flex');
+
+      nameInput.required = true;
+
+      regBtn.classList.add(...activeCls);
+      regBtn.classList.remove(...inactiveCls);
+
+      loginBtn.classList.remove(...activeCls);
+      loginBtn.classList.add(...inactiveCls);
+
+      passwordInput.autocomplete = 'new-password';
+
+    } else {
+
+      nameField.classList.add('hidden');
+      nameField.classList.remove('flex');
+
+      nameInput.required = false;
+
+      loginBtn.classList.add(...activeCls);
+      loginBtn.classList.remove(...inactiveCls);
+
+      regBtn.classList.remove(...activeCls);
+      regBtn.classList.add(...inactiveCls);
+
+      passwordInput.autocomplete = 'current-password';
+
+    }
+
+    applyLang();
+
+  }
+
+  // INICIALIZACIÓN
+  syncThemeIcon();
+  applyLang();
+
+  // RECUPERAR PESTAÑA TRAS UN ERROR DE DJANGO
+  const initialTab = "{{ current_tab|default:'login'|escapejs }}";
+
+  if (initialTab === 'register') {
+    switchAuthTab('register');
+  }
+
+</script>
+
+</body>
+</html>
