@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from threading import Barrier
 from unittest.mock import patch
 
+from anymail.exceptions import AnymailError
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
@@ -62,6 +63,59 @@ class AuthenticationFlowTests(TestCase):
         usuario.refresh_from_db()
         self.assertTrue(usuario.is_active)
         self.assertTrue(usuario.email_verification.email_verified)
+
+    def test_registration_handles_email_provider_failure_and_logs_safely(self):
+        provider_detail = 'private-provider-response'
+        with patch(
+            'principal.views.send_mail',
+            side_effect=AnymailError(provider_detail),
+        ):
+            with self.assertLogs('principal.views', level='ERROR') as captured:
+                response = self.client.post(reverse('inicio'), {
+                    'tipo': 'register',
+                    'nombre': 'Alex García',
+                    'email': 'alex@example.com',
+                    'password': self.password,
+                    'password_confirm': self.password,
+                }, follow=True)
+
+        self.assertContains(
+            response,
+            'No se pudo enviar el correo. Puedes solicitar otro.',
+        )
+        self.assertContains(response, 'Reenviar correo de verificación')
+        usuario = User.objects.get(email='alex@example.com')
+        self.assertFalse(usuario.is_active)
+        self.assertFalse(usuario.email_verification.email_verified)
+        self.assertIn('AnymailError', captured.output[0])
+        self.assertNotIn(provider_detail, '\n'.join(captured.output))
+
+    def test_failed_resend_shows_clear_message_and_logs_safely(self):
+        User.objects.create_user(
+            username='alex@example.com',
+            email='alex@example.com',
+            password=self.password,
+            is_active=False,
+        )
+        provider_detail = 'private-provider-response'
+        with patch(
+            'principal.views.send_mail',
+            side_effect=AnymailError(provider_detail),
+        ):
+            with self.assertLogs('principal.views', level='ERROR') as captured:
+                response = self.client.post(
+                    reverse('reenviar_verificacion'),
+                    {'email': 'alex@example.com'},
+                    follow=True,
+                )
+
+        self.assertContains(
+            response,
+            'No se pudo enviar el correo ahora. Inténtalo de nuevo más tarde.',
+        )
+        self.assertContains(response, 'Reenviar correo de verificación')
+        self.assertIn('AnymailError', captured.output[0])
+        self.assertNotIn(provider_detail, '\n'.join(captured.output))
 
     def test_registration_rejects_case_insensitive_duplicate_email(self):
         User.objects.create_user(

@@ -56,7 +56,17 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('Set DJANGO_SECRET_KEY in the environment.')
 
+IS_RENDER = os.environ.get('RENDER', '').lower() == 'true'
+USE_DATABASE_URL = (
+    IS_RENDER
+    or os.environ.get('DJANGO_USE_DATABASE_URL', '').lower()
+    in ('true', '1', 'yes')
+)
 DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('true', '1', 'yes')
+if USE_DATABASE_URL and DEBUG:
+    raise ImproperlyConfigured(
+        'Set DJANGO_DEBUG=False when using the production database.'
+    )
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -148,19 +158,32 @@ WSGI_APPLICATION = 'pachangon.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
-USE_DATABASE_URL = (
-    os.environ.get('RENDER', '').lower() == 'true'
-    or os.environ.get('DJANGO_USE_DATABASE_URL', '').lower()
-    in ('true', '1', 'yes')
-)
 POSTGRES_PASSWORD = os.environ.get('POSTGRES_PASSWORD')
-if DATABASE_URL and USE_DATABASE_URL:
+if USE_DATABASE_URL:
+    if not DATABASE_URL:
+        raise ImproperlyConfigured(
+            'Set DATABASE_URL when using the Render database configuration.'
+        )
+
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
         )
     }
+    if DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
+        raise ImproperlyConfigured(
+            'DATABASE_URL must point to a PostgreSQL database.'
+        )
+    database_host = DATABASES['default'].get('HOST')
+    if not database_host or database_host.lower() in (
+        'localhost',
+        '127.0.0.1',
+        '::1',
+    ):
+        raise ImproperlyConfigured(
+            'DATABASE_URL must not point to localhost in production.'
+        )
 else:
     if POSTGRES_PASSWORD is None:
         raise ImproperlyConfigured(
@@ -181,27 +204,30 @@ else:
 EMAIL_PROVIDER = os.environ.get('EMAIL_PROVIDER', 'smtp').strip().lower()
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
-EMAIL_HOST_USER = os.environ.get(
-    'EMAIL_HOST_USER',
-    'pachangon.proyecto@gmail.com',
-)
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in (
     'true',
     '1',
     'yes',
 )
-DEFAULT_FROM_EMAIL = os.environ.get(
-    'DEFAULT_FROM_EMAIL',
-    'Pachangón <pachangon.proyecto@gmail.com>',
-)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
 if EMAIL_PROVIDER == 'smtp':
+    if not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD or not DEFAULT_FROM_EMAIL:
+        raise ImproperlyConfigured(
+            'Set EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, and '
+            'DEFAULT_FROM_EMAIL when EMAIL_PROVIDER is smtp.'
+        )
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 elif EMAIL_PROVIDER == 'resend':
     RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
     if not RESEND_API_KEY:
         raise ImproperlyConfigured(
             'Set RESEND_API_KEY when EMAIL_PROVIDER is resend.'
+        )
+    if not DEFAULT_FROM_EMAIL:
+        raise ImproperlyConfigured(
+            'Set DEFAULT_FROM_EMAIL to a sender verified by Resend.'
         )
     EMAIL_BACKEND = 'anymail.backends.resend.EmailBackend'
     ANYMAIL = {'RESEND_API_KEY': RESEND_API_KEY}

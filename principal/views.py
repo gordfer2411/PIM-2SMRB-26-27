@@ -2,6 +2,7 @@ import logging
 import smtplib
 from binascii import Error as BinasciiError
 
+from anymail.exceptions import AnymailError
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
@@ -117,17 +118,27 @@ def _enviar_correo_verificacion(request, usuario):
     )
 
     try:
-        return send_mail(
+        sent_count = send_mail(
             'Verifica tu correo de Pachangón',
             cuerpo,
             settings.DEFAULT_FROM_EMAIL,
             [usuario.email],
             fail_silently=False,
             html_message=cuerpo_html,
-        ) == 1
-    except (BadHeaderError, OSError, smtplib.SMTPException):
-        logger.exception('No se pudo enviar un correo de verificación.')
+        )
+    except (AnymailError, BadHeaderError, OSError, smtplib.SMTPException) as error:
+        logger.error(
+            'Falló el envío del correo de verificación (%s).',
+            type(error).__name__,
+        )
         return False
+    if sent_count != 1:
+        logger.error(
+            'El backend de correo informó %s mensajes enviados; se esperaba 1.',
+            sent_count,
+        )
+        return False
+    return True
 
 
 def inicio(request):
