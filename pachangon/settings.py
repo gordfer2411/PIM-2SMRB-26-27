@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -65,9 +66,33 @@ ALLOWED_HOSTS = [
     ).split(',')
     if host.strip()
 ]
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip().rstrip('/')
+    for origin in os.environ.get(
+        'DJANGO_CSRF_TRUSTED_ORIGINS',
+        '',
+    ).split(',')
+    if origin.strip()
+]
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_HSTS_SECONDS = int(
+    os.environ.get(
+        'DJANGO_SECURE_HSTS_SECONDS',
+        '0' if DEBUG else '3600',
+    )
+)
 
 
 # Application definition
@@ -79,6 +104,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'anymail',
     'principal',
 ]
 
@@ -95,6 +121,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if not DEBUG:
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 
 ROOT_URLCONF = 'pachangon.urls'
 
@@ -119,22 +147,38 @@ WSGI_APPLICATION = 'pachangon.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+DATABASE_URL = os.environ.get('DATABASE_URL')
+USE_DATABASE_URL = (
+    os.environ.get('RENDER', '').lower() == 'true'
+    or os.environ.get('DJANGO_USE_DATABASE_URL', '').lower()
+    in ('true', '1', 'yes')
+)
 POSTGRES_PASSWORD = os.environ.get('POSTGRES_PASSWORD')
-if POSTGRES_PASSWORD is None:
-    raise ImproperlyConfigured('Set POSTGRES_PASSWORD in the environment.')
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('POSTGRES_DB', 'Pachangon'),
-        'USER': os.environ.get('POSTGRES_USER', 'postgres'),
-        'PASSWORD': POSTGRES_PASSWORD,
-        'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
-        'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+if DATABASE_URL and USE_DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+        )
     }
-}
+else:
+    if POSTGRES_PASSWORD is None:
+        raise ImproperlyConfigured(
+            'Set POSTGRES_PASSWORD or configure DATABASE_URL for Render.'
+        )
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('POSTGRES_DB', 'Pachangon'),
+            'USER': os.environ.get('POSTGRES_USER', 'postgres'),
+            'PASSWORD': POSTGRES_PASSWORD,
+            'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+        }
+    }
+
+EMAIL_PROVIDER = os.environ.get('EMAIL_PROVIDER', 'smtp').strip().lower()
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_HOST_USER = os.environ.get(
@@ -151,6 +195,20 @@ DEFAULT_FROM_EMAIL = os.environ.get(
     'DEFAULT_FROM_EMAIL',
     'Pachangón <pachangon.proyecto@gmail.com>',
 )
+if EMAIL_PROVIDER == 'smtp':
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+elif EMAIL_PROVIDER == 'resend':
+    RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+    if not RESEND_API_KEY:
+        raise ImproperlyConfigured(
+            'Set RESEND_API_KEY when EMAIL_PROVIDER is resend.'
+        )
+    EMAIL_BACKEND = 'anymail.backends.resend.EmailBackend'
+    ANYMAIL = {'RESEND_API_KEY': RESEND_API_KEY}
+else:
+    raise ImproperlyConfigured(
+        'EMAIL_PROVIDER must be either smtp or resend.'
+    )
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 
@@ -188,4 +246,17 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': (
+            'whitenoise.storage.CompressedManifestStaticFilesStorage'
+            if not DEBUG
+            else 'django.contrib.staticfiles.storage.StaticFilesStorage'
+        ),
+    },
+}
