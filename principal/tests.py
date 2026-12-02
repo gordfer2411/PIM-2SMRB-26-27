@@ -49,6 +49,12 @@ class AuthenticationFlowTests(TestCase):
         self.assertNotIn(self.password, mail.outbox[0].body)
         link = re.search(r'http://testserver(/verificar/\S+)', mail.outbox[0].body)
         self.assertIsNotNone(link)
+        self.assertEqual(len(mail.outbox[0].alternatives), 1)
+        html_body, mimetype = mail.outbox[0].alternatives[0]
+        self.assertEqual(mimetype, 'text/html')
+        self.assertIn('PACHANGÓN', html_body)
+        self.assertIn('Verificar mi cuenta', html_body)
+        self.assertIn(link.group(1), html_body)
 
         verification_response = self.client.get(link.group(1))
 

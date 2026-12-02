@@ -95,6 +95,15 @@
       direction: ltr;
       vertical-align: middle;
     }
+
+    body.verification-complete #auth-hero,
+    body.verification-complete #auth-tabs,
+    body.verification-complete #verify-banner,
+    body.verification-complete #social-divider,
+    body.verification-complete #social-providers,
+    body.verification-complete footer > p {
+      display: none;
+    }
   </style>
 </head>
 
@@ -145,7 +154,7 @@
   <main class="flex-1 flex flex-col justify-center py-gutter-xl gap-gutter-xl">
 
     <!-- TITULO -->
-    <div class="flex flex-col gap-gutter-sm">
+    <div id="auth-hero" class="flex flex-col gap-gutter-sm">
 
       <div class="flex items-center gap-gutter-sm">
 
@@ -166,7 +175,7 @@
     </div>
 
     <!-- PESTAÑAS -->
-    <div class="grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline">
+    <div id="auth-tabs" class="grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline">
 
       <button type="button" id="tab-login"
         onclick="switchAuthTab('login')"
@@ -222,9 +231,25 @@
     {% endif %}
 
     {% for message in messages %}
-    <div class="rounded bg-green-100 text-green-700 border border-green-300 p-3 text-sm">
-      {{ message }}
-    </div>
+      {% if message == 'Tu correo se verificó correctamente. Ya puedes iniciar sesión.' or message == 'Esta cuenta ya está verificada. Puedes iniciar sesión.' %}
+      <section class="verification-success-card rounded-2xl border border-green-200 bg-white p-5 shadow-lg dark:border-green-900 dark:bg-dark-surface sm:p-6" role="status">
+        <div class="flex items-start gap-4">
+          <span class="material-symbols-outlined flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700 dark:bg-green-900 dark:text-green-200" aria-hidden="true">check_circle</span>
+          <div class="min-w-0">
+            <p class="mb-1 text-xs font-extrabold uppercase tracking-[0.16em] text-green-700 dark:text-green-300" data-i18n="verificationSuccessEyebrow">Cuenta lista para jugar</p>
+            <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl" data-i18n="verificationSuccessTitle">¡Correo verificado!</h2>
+            <p class="mt-2 text-sm leading-6 text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="verificationSuccessDescription">Tu cuenta está lista. Ya puedes entrar en Pachangón.</p>
+            <a href="#auth-form" class="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-pitch-green px-5 py-2.5 font-body text-label-lg text-pitch-dark shadow-md transition hover:-translate-y-0.5 hover:shadow-lg" data-i18n="verificationSuccessButton">
+              Iniciar sesión
+            </a>
+          </div>
+        </div>
+      </section>
+      {% else %}
+      <div class="rounded bg-green-100 text-green-700 border border-green-300 p-3 text-sm">
+        {{ message }}
+      </div>
+      {% endif %}
     {% endfor %}
 
     <div id="client-validation" role="alert" aria-live="polite"
@@ -375,7 +400,7 @@
     </form>
 
     <!-- SEPARADOR SOCIAL -->
-    <div class="flex items-center gap-gutter-md">
+    <div id="social-divider" class="flex items-center gap-gutter-md">
 
       <div class="flex-1 h-px bg-light-outline-variant dark:bg-dark-outline"></div>
 
@@ -389,7 +414,7 @@
     </div>
 
     <!-- GOOGLE Y APPLE -->
-    <div class="grid grid-cols-2 gap-gutter-md">
+    <div id="social-providers" class="grid grid-cols-2 gap-gutter-md">
 
       <button type="button"
         class="inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg hover:border-pitch-green transition-colors">
@@ -440,6 +465,10 @@
       tabRegister: 'Crear cuenta',
       verifyTitle: 'Revisa tu correo para verificar tu cuenta',
       verifyDesc: 'Te enviaremos un enlace de activación al completar tu registro.',
+      verificationSuccessEyebrow: 'Cuenta lista para jugar',
+      verificationSuccessTitle: '¡Correo verificado!',
+      verificationSuccessDescription: 'Tu cuenta está lista. Ya puedes entrar en Pachangón.',
+      verificationSuccessButton: 'Iniciar sesión',
       labelName: 'Nombre completo',
       labelEmail: 'Correo electrónico',
       labelPass: 'Contraseña',
@@ -466,6 +495,10 @@
       tabRegister: 'Sign up',
       verifyTitle: 'Check your email to verify your account',
       verifyDesc: 'We will send an activation link as soon as you register.',
+      verificationSuccessEyebrow: 'You’re ready to play',
+      verificationSuccessTitle: 'Email verified!',
+      verificationSuccessDescription: 'Your account is ready. You can now sign in to Pachangón.',
+      verificationSuccessButton: 'Sign in',
       labelName: 'Full name',
       labelEmail: 'Email address',
       labelPass: 'Password',
@@ -732,6 +765,10 @@
   });
 
   authForm.addEventListener('input', clearClientValidation);
+
+  if (document.querySelector('.verification-success-card')) {
+    document.body.classList.add('verification-complete');
+  }
 
 </script>
 

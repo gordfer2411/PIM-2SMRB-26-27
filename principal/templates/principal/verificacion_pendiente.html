@@ -5,53 +5,408 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verifica tu correo — Pachangón</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    try {
+      if (localStorage.getItem('pachangon_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (error) {}
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-</head>
-<body class="min-h-screen bg-slate-100 px-4 py-8 font-['Nunito'] text-slate-900">
-  <main class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-lg flex-col justify-center">
-    <a href="{% url 'inicio' %}" class="mb-6 flex items-center justify-center gap-3">
-      <img src="{% static 'principal/img/pachangon_pin.png' %}" alt="Pachangón" class="h-10 w-10 object-contain">
-      <span class="font-['Anton'] text-2xl tracking-wide">PACHANGÓN</span>
-    </a>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: 'Nunito', sans-serif;
+      color: #1c2128;
+      background: #edf1fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-7 shadow-xl sm:p-9">
-      <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-700">
-        <span class="material-symbols-outlined text-3xl" aria-hidden="true">mark_email_unread</span>
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 20px;
+      background:
+        radial-gradient(ellipse at 50% 12%, rgb(57 227 107 / 16%), transparent 34rem),
+        #edf1fb;
+      color: #1c2128;
+    }
+
+    button, input { font: inherit; }
+    a { color: inherit; }
+
+    .page-shell {
+      display: flex;
+      width: min(100%, 560px);
+      min-height: calc(100vh - 56px);
+      margin: 0 auto;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .brand img { width: 42px; height: 42px; object-fit: contain; }
+    .brand-name { font-family: 'Anton', sans-serif; font-size: 23px; letter-spacing: 1px; }
+
+    .controls { display: flex; gap: 8px; }
+
+    .control-button {
+      display: inline-flex;
+      min-width: 40px;
+      height: 40px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #c2c7d0;
+      border-radius: 999px;
+      background: #fff;
+      color: #42474f;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .control-button:hover { transform: translateY(-1px); border-color: #39a953; color: #166534; }
+    .control-button:focus-visible, .primary-button:focus-visible, .secondary-button:focus-visible, input:focus-visible {
+      outline: 3px solid rgb(57 227 107 / 55%);
+      outline-offset: 3px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(26px, 7vw, 48px);
+      border: 1px solid #dee2ec;
+      border-radius: 28px;
+      background: rgb(255 255 255 / 94%);
+      box-shadow: 0 24px 70px rgb(28 33 40 / 12%), 0 3px 10px rgb(28 33 40 / 4%);
+      animation: card-arrive 480ms cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .card::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #39e36b, #b8f5c8);
+      content: '';
+    }
+
+    .mail-illustration {
+      position: relative;
+      display: grid;
+      width: 76px;
+      height: 76px;
+      margin-bottom: 25px;
+      place-items: center;
+      border: 1px solid #c8f7d4;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #effff3, #d5f9df);
+      color: #16803a;
+    }
+
+    .mail-illustration .material-symbols-outlined { font-size: 39px; }
+    .mail-illustration::after {
+      position: absolute;
+      right: -7px;
+      bottom: -5px;
+      width: 19px;
+      height: 19px;
+      border: 4px solid #fff;
+      border-radius: 50%;
+      background: #39e36b;
+      content: '';
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: #16803a;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 0; font-size: clamp(30px, 7vw, 40px); font-weight: 800; letter-spacing: -1.2px; line-height: 1.12; }
+    .description { margin: 16px 0 0; color: #555d68; font-size: 16px; line-height: 1.7; }
+
+    .notice {
+      display: flex;
+      gap: 11px;
+      margin-top: 23px;
+      padding: 14px 16px;
+      border: 1px solid #dfe8df;
+      border-radius: 14px;
+      background: #f5faf6;
+      color: #46534a;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .notice .material-symbols-outlined { flex: 0 0 auto; color: #16803a; font-size: 20px; }
+    .notice p { margin: 0; }
+    .message-error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+    .message-error .material-symbols-outlined { color: #b91c1c; }
+    .message-success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+
+    .primary-button, .secondary-button {
+      display: flex;
+      min-height: 52px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 800;
+      text-align: center;
+      text-decoration: none;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .primary-button {
+      margin-top: 25px;
+      background: #1c2128;
+      box-shadow: 0 8px 18px rgb(28 33 40 / 16%);
+      color: #fff;
+    }
+
+    .primary-button:hover { transform: translateY(-2px); background: #202a23; box-shadow: 0 12px 24px rgb(28 33 40 / 20%); }
+    .primary-button .material-symbols-outlined { color: #39e36b; font-size: 20px; }
+
+    .divider { display: flex; align-items: center; gap: 14px; margin: 25px 0 18px; color: #77808c; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .divider::before, .divider::after { height: 1px; flex: 1; background: #e4e8ef; content: ''; }
+
+    .resend-form { display: grid; gap: 10px; }
+    .resend-form label { font-size: 13px; font-weight: 800; }
+    .resend-form input {
+      width: 100%;
+      min-height: 49px;
+      padding: 0 15px;
+      border: 1px solid #cbd2dc;
+      border-radius: 12px;
+      background: #fff;
+      color: #1c2128;
+    }
+
+    .resend-form input::placeholder { color: #89919d; }
+
+    .secondary-button {
+      min-height: 48px;
+      border: 1px solid #d4dbe3;
+      background: #fff;
+      color: #28332c;
+    }
+
+    .secondary-button:hover { transform: translateY(-1px); border-color: #79d58e; background: #f4fff6; }
+    .footer-note { margin: 20px 0 0; color: #77808c; font-size: 12px; line-height: 1.6; text-align: center; }
+
+    .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+
+    html.dark { color-scheme: dark; background: #0f172a; }
+    html.dark body { background: radial-gradient(ellipse at 50% 12%, rgb(57 227 107 / 11%), transparent 34rem), #0f172a; color: #f8fafc; }
+    html.dark .control-button, html.dark .secondary-button { border-color: #475569; background: #1e293b; color: #e2e8f0; }
+    html.dark .card { border-color: #334155; background: rgb(30 41 59 / 96%); box-shadow: 0 24px 70px rgb(0 0 0 / 28%); }
+    html.dark .mail-illustration { border-color: #166534; background: linear-gradient(145deg, #123b25, #14532d); color: #86efac; }
+    html.dark .mail-illustration::after { border-color: #1e293b; }
+    html.dark .eyebrow { color: #86efac; }
+    html.dark .description, html.dark .footer-note { color: #c2c7d0; }
+    html.dark .notice { border-color: #334155; background: #17251d; color: #d1e7d5; }
+    html.dark .notice .material-symbols-outlined { color: #86efac; }
+    html.dark .message-error { border-color: #7f1d1d; background: #450a0a; color: #fecaca; }
+    html.dark .message-success { border-color: #166534; background: #052e16; color: #bbf7d0; }
+    html.dark .divider { color: #94a3b8; }
+    html.dark .divider::before, html.dark .divider::after { background: #334155; }
+    html.dark .resend-form input { border-color: #475569; background: #0f172a; color: #f8fafc; }
+    html.dark .resend-form input::placeholder { color: #94a3b8; }
+    html.dark .secondary-button:hover { border-color: #15803d; background: #17251d; }
+
+    @keyframes card-arrive {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 18px 14px; }
+      .page-shell { min-height: calc(100vh - 36px); }
+      .topbar { margin-bottom: 16px; }
+      .brand img { width: 36px; height: 36px; }
+      .brand-name { font-size: 20px; }
+      .card { border-radius: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="{% url 'inicio' %}" aria-label="Pachangón">
+        <img src="{% static 'principal/img/pachangon_pin.png' %}" alt="">
+        <span class="brand-name">PACHANGÓN</span>
+      </a>
+      <div class="controls" aria-label="Preferencias">
+        <button class="control-button" id="language-toggle" type="button" aria-label="Cambiar idioma">ES → EN</button>
+        <button class="control-button" id="theme-toggle" type="button" aria-label="Cambiar tema">
+          <span class="material-symbols-outlined" id="theme-icon" aria-hidden="true">dark_mode</span>
+        </button>
       </div>
-      <h1 class="text-2xl font-extrabold">Verifica tu correo</h1>
-      <p class="mt-3 leading-6 text-slate-600">
-        Para activar tu cuenta, abre el enlace que enviamos a tu correo. El enlace caduca en 24 horas.
-      </p>
+    </header>
+
+    <main class="card">
+      <div class="mail-illustration" aria-hidden="true">
+        <span class="material-symbols-outlined">mark_email_unread</span>
+      </div>
+      <p class="eyebrow" data-i18n="eyebrow">Un último paso</p>
+      <h1 data-i18n="title">¡Ya casi estás dentro!</h1>
+      <p class="description" data-i18n="description">Hemos enviado un enlace de verificación a tu correo electrónico. Confirma tu dirección para empezar a disfrutar de Pachangón.</p>
 
       {% for message in messages %}
-      <div role="status" class="mt-5 rounded-lg border p-3 text-sm
-        {% if message.tags == 'error' %}border-red-200 bg-red-50 text-red-800
-        {% else %}border-green-200 bg-green-50 text-green-800{% endif %}">
-        {{ message }}
+      <div role="status" class="notice {% if message.tags == 'error' %}message-error{% elif message.tags == 'success' %}message-success{% endif %}"
+        {% if message == 'No se pudo enviar el correo ahora. Inténtalo de nuevo más tarde.' %}data-i18n-message="emailFailure"
+        {% elif message == 'Si existe una cuenta sin verificar con ese correo, enviaremos un enlace.' %}data-i18n-message="emailSent"
+        {% elif message == 'El enlace no es válido o ha caducado. Solicita uno nuevo.' %}data-i18n-message="invalidLink"
+        {% endif %}>
+        <span class="material-symbols-outlined" aria-hidden="true">{% if message.tags == 'error' %}error{% else %}info{% endif %}</span>
+        <p>{{ message }}</p>
       </div>
       {% empty %}
-      <p class="mt-5 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-        Si no aparece en tu bandeja de entrada, revisa también la carpeta de correo no deseado.
-      </p>
+      <div class="notice">
+        <span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>
+        <p data-i18n="inboxHint">Si no aparece en tu bandeja de entrada, revisa también la carpeta de correo no deseado.</p>
+      </div>
       {% endfor %}
 
-      <form method="POST" action="{% url 'reenviar_verificacion' %}" class="mt-7 space-y-4">
+      <a class="primary-button" href="{% url 'inicio' %}">
+        <span class="material-symbols-outlined" aria-hidden="true">login</span>
+        <span data-i18n="login">Volver al inicio de sesión</span>
+      </a>
+
+      <div class="divider" data-i18n="resendEyebrow">¿No recibiste el correo?</div>
+      <form method="POST" action="{% url 'reenviar_verificacion' %}" class="resend-form">
         {% csrf_token %}
-        <label for="verification-email" class="block text-sm font-bold">Correo electrónico</label>
+        <label for="verification-email" data-i18n="emailLabel">Correo electrónico</label>
         <input id="verification-email" type="email" name="email" autocomplete="email" required
-          placeholder="tu@correo.com"
-          class="w-full rounded-lg border-slate-300 px-4 py-3 focus:border-green-500 focus:ring-green-500">
-        <button type="submit"
-          class="w-full rounded-full bg-slate-900 px-5 py-3 font-bold text-white transition hover:bg-green-600">
-          Reenviar correo de verificación
+          placeholder="tu@correo.com" data-i18n-placeholder="emailPlaceholder">
+        <button class="secondary-button" type="submit">
+          <span class="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+          <span data-i18n="resend">Reenviar correo de verificación</span>
         </button>
       </form>
+    </main>
+    <p class="footer-note" data-i18n="footer">El enlace de verificación es personal y solo puede utilizarse una vez.</p>
+  </div>
 
-      <a href="{% url 'inicio' %}" class="mt-5 block text-center text-sm font-bold text-slate-600 underline decoration-green-500 underline-offset-4">
-        Volver al inicio de sesión
-      </a>
-    </section>
-  </main>
+  <script>
+    const verificationCopy = {
+      es: {
+        eyebrow: 'Un último paso',
+        title: '¡Ya casi estás dentro!',
+        description: 'Hemos enviado un enlace de verificación a tu correo electrónico. Confirma tu dirección para empezar a disfrutar de Pachangón.',
+        inboxHint: 'Si no aparece en tu bandeja de entrada, revisa también la carpeta de correo no deseado.',
+        login: 'Volver al inicio de sesión',
+        resendEyebrow: '¿No recibiste el correo?',
+        emailLabel: 'Correo electrónico',
+        emailPlaceholder: 'tu@correo.com',
+        resend: 'Reenviar correo de verificación',
+        footer: 'El enlace de verificación es personal y solo puede utilizarse una vez.',
+        emailFailure: 'No se pudo enviar el correo ahora. Inténtalo de nuevo más tarde.',
+        emailSent: 'Si existe una cuenta sin verificar con ese correo, enviaremos un enlace.',
+        invalidLink: 'El enlace no es válido o ha caducado. Solicita uno nuevo.'
+      },
+      en: {
+        eyebrow: 'One last step',
+        title: 'You’re almost in!',
+        description: 'We’ve sent a verification link to your email address. Confirm it to start enjoying Pachangón.',
+        inboxHint: 'If it isn’t in your inbox, check your spam folder too.',
+        login: 'Back to sign in',
+        resendEyebrow: 'Didn’t receive the email?',
+        emailLabel: 'Email address',
+        emailPlaceholder: 'you@email.com',
+        resend: 'Resend verification email',
+        footer: 'Your verification link is personal and can only be used once.',
+        emailFailure: 'The email could not be sent right now. Please try again later.',
+        emailSent: 'If an unverified account exists for that email, we’ll send a link.',
+        invalidLink: 'This link is invalid or has expired. Request a new one.'
+      }
+    };
+
+    let verificationLanguage = 'es';
+    try {
+      const savedLanguage = localStorage.getItem('pachangon_lang');
+      if (savedLanguage === 'en' || savedLanguage === 'es') verificationLanguage = savedLanguage;
+    } catch (error) {}
+
+    function applyVerificationLanguage() {
+      const copy = verificationCopy[verificationLanguage];
+      document.documentElement.lang = verificationLanguage;
+      document.querySelectorAll('[data-i18n]').forEach((element) => {
+        element.textContent = copy[element.dataset.i18n];
+      });
+      document.querySelectorAll('[data-i18n-message]').forEach((element) => {
+        element.querySelector('p').textContent = copy[element.dataset.i18nMessage];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+        element.placeholder = copy[element.dataset.i18nPlaceholder];
+      });
+      document.getElementById('language-toggle').textContent =
+        verificationLanguage === 'es' ? 'ES → EN' : 'EN → ES';
+      document.getElementById('language-toggle').setAttribute(
+        'aria-label', verificationLanguage === 'es' ? 'Cambiar a inglés' : 'Switch to Spanish'
+      );
+      document.title = verificationLanguage === 'es'
+        ? 'Verifica tu correo — Pachangón'
+        : 'Verify your email — Pachangón';
+    }
+
+    function applyVerificationTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+      document.getElementById('theme-toggle').setAttribute(
+        'aria-label',
+        isDark ? (verificationLanguage === 'es' ? 'Cambiar a modo claro' : 'Switch to light mode')
+          : (verificationLanguage === 'es' ? 'Cambiar a modo oscuro' : 'Switch to dark mode')
+      );
+    }
+
+    document.getElementById('language-toggle').addEventListener('click', () => {
+      verificationLanguage = verificationLanguage === 'es' ? 'en' : 'es';
+      try { localStorage.setItem('pachangon_lang', verificationLanguage); } catch (error) {}
+      applyVerificationLanguage();
+      applyVerificationTheme();
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', isDark);
+      try { localStorage.setItem('pachangon_theme', isDark ? 'dark' : 'light'); } catch (error) {}
+      applyVerificationTheme();
+    });
+
+    applyVerificationLanguage();
+    applyVerificationTheme();
+  </script>
 </body>
 </html>

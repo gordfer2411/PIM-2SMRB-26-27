@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>Verifica tu correo — Pachangón</title>
+  <style>
+    @media screen and (max-width: 600px) {
+      .email-shell { width: 100% !important; }
+      .email-content { padding: 32px 22px !important; }
+      .email-title { font-size: 26px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:32px 12px; background-color:#edf1fb; color:#1c2128; font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse; background-color:#edf1fb;">
+    <tr>
+      <td align="center" style="padding:0;">
+        <table class="email-shell" role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%; max-width:560px; border-collapse:separate; border:1px solid #dee2ec; border-radius:20px; background-color:#ffffff; box-shadow:0 12px 36px rgba(28,33,40,.08);">
+          <tr>
+            <td class="email-content" align="center" style="padding:40px 42px 36px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 30px;">
+                <tr>
+                  <td valign="middle" style="padding-right:10px;">
+                    <img src="{{ logo_url }}" width="42" height="42" alt="Pachangón" style="display:block; width:42px; height:42px; border:0; object-fit:contain;">
+                  </td>
+                  <td valign="middle" style="color:#1c2128; font-size:21px; font-weight:800; letter-spacing:1px;">PACHANGÓN</td>
+                </tr>
+              </table>
+
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td align="center" style="padding:0 0 15px;">
+                    <span style="display:inline-block; padding:7px 12px; border:1px solid #c8f7d4; border-radius:999px; background-color:#effff3; color:#16803a; font-size:11px; font-weight:700; letter-spacing:1px;">UN ÚLTIMO PASO</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center">
+                    <h1 class="email-title" style="margin:0 0 14px; color:#1c2128; font-size:30px; line-height:1.25;">¡Te damos la bienvenida, {{ nombre }}!</h1>
+                    <p style="margin:0 0 28px; color:#555d68; font-size:16px; line-height:1.65;">
+                      Gracias por unirte a Pachangón. Verifica tu dirección de correo para activar tu cuenta y empezar a jugar.
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:0 0 25px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
+                      <tr>
+                        <td align="center" bgcolor="#39e36b" style="border-radius:999px; box-shadow:0 7px 16px rgba(57,227,107,.24);">
+                          <a href="{{ verification_url }}" style="display:inline-block; padding:15px 32px; border:1px solid #39e36b; border-radius:999px; color:#1c2128; font-size:16px; font-weight:700; text-decoration:none;">
+                            Verificar mi cuenta
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center">
+                    <p style="margin:0; color:#727780; font-size:13px; line-height:1.65;">
+                      El enlace caduca en 24 horas y solo se puede utilizar una vez. Si no creaste esta cuenta, puedes ignorar este correo.
+                    </p>
+                    <p style="margin:20px 0 0; color:#727780; font-size:12px; line-height:1.65;">
+                      Si el botón no funciona, copia este enlace en tu navegador:<br>
+                      <a href="{{ verification_url }}" style="color:#16803a; word-break:break-all;">{{ verification_url }}</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:15px 20px; border-top:1px solid #edf1fb; color:#8a919c; font-size:11px; line-height:1.5;">
+              Pachangón · Tu comunidad de fútbol
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

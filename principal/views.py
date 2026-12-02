@@ -13,6 +13,7 @@ from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
@@ -104,6 +105,16 @@ def _enviar_correo_verificacion(request, usuario):
             'verification_url': verification_url,
         },
     )
+    cuerpo_html = render_to_string(
+        'principal/emails/verificar_correo.html',
+        {
+            'nombre': usuario.first_name or usuario.email,
+            'verification_url': verification_url,
+            'logo_url': request.build_absolute_uri(
+                static('principal/img/pachangon_pin.png')
+            ),
+        },
+    )
 
     try:
         return send_mail(
@@ -112,6 +123,7 @@ def _enviar_correo_verificacion(request, usuario):
             settings.DEFAULT_FROM_EMAIL,
             [usuario.email],
             fail_silently=False,
+            html_message=cuerpo_html,
         ) == 1
     except (BadHeaderError, OSError, smtplib.SMTPException):
         logger.exception('No se pudo enviar un correo de verificación.')
