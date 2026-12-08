@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import math
 import os
 from pathlib import Path
 
@@ -114,13 +115,69 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
     'anymail',
     'principal',
 ]
 
 AUTHENTICATION_BACKENDS = [
     'principal.authentication.VerifiedEmailBackend',
+    'principal.authentication.VerifiedAllauthBackend',
 ]
+
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get(
+    'GOOGLE_OAUTH_CLIENT_SECRET',
+    '',
+).strip()
+if bool(GOOGLE_OAUTH_CLIENT_ID) != bool(GOOGLE_OAUTH_CLIENT_SECRET):
+    raise ImproperlyConfigured(
+        'Set both GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET.'
+    )
+GOOGLE_OAUTH_ENABLED = bool(
+    GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET
+)
+
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = [
+    'username*',
+    'email*',
+    'password1*',
+    'password2*',
+]
+ACCOUNT_EMAIL_VERIFICATION = 'none'
+ACCOUNT_EMAIL_CONFIRMATION_ANONYMOUS_REDIRECT_URL = '/'
+ACCOUNT_SIGNUP_ENABLED = False
+SOCIALACCOUNT_ADAPTER = 'principal.social_adapters.PachangonSocialAccountAdapter'
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_EMAIL_REQUIRED = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_QUERY_EMAIL = True
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_PROVIDERS = {}
+if GOOGLE_OAUTH_ENABLED:
+    SOCIALACCOUNT_PROVIDERS = {
+        'google': {
+            'APPS': [
+                {
+                    'client_id': GOOGLE_OAUTH_CLIENT_ID,
+                    'secret': GOOGLE_OAUTH_CLIENT_SECRET,
+                    'key': '',
+                },
+            ],
+            'SCOPE': ['profile', 'email'],
+            'AUTH_PARAMS': {
+                'access_type': 'online',
+                'prompt': 'select_account',
+            },
+            'OAUTH_PKCE_ENABLED': True,
+            'EMAIL_AUTHENTICATION': True,
+        },
+    }
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -129,6 +186,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 if not DEBUG:
@@ -152,6 +210,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'pachangon.wsgi.application'
+LOGIN_REDIRECT_URL = '/panel/'
 
 
 # Database
@@ -231,9 +290,49 @@ elif EMAIL_PROVIDER == 'resend':
         )
     EMAIL_BACKEND = 'anymail.backends.resend.EmailBackend'
     ANYMAIL = {'RESEND_API_KEY': RESEND_API_KEY}
+elif EMAIL_PROVIDER == 'gmail_api':
+    GMAIL_API_CLIENT_ID = os.environ.get(
+        'GMAIL_API_CLIENT_ID',
+        '',
+    ).strip()
+    GMAIL_API_CLIENT_SECRET = os.environ.get(
+        'GMAIL_API_CLIENT_SECRET',
+        '',
+    ).strip()
+    GMAIL_API_REFRESH_TOKEN = os.environ.get(
+        'GMAIL_API_REFRESH_TOKEN',
+        '',
+    ).strip()
+    if not all((
+        GMAIL_API_CLIENT_ID,
+        GMAIL_API_CLIENT_SECRET,
+        GMAIL_API_REFRESH_TOKEN,
+        DEFAULT_FROM_EMAIL,
+    )):
+        raise ImproperlyConfigured(
+            'Set GMAIL_API_CLIENT_ID, GMAIL_API_CLIENT_SECRET, '
+            'GMAIL_API_REFRESH_TOKEN, and DEFAULT_FROM_EMAIL when '
+            'EMAIL_PROVIDER is gmail_api.'
+        )
+    try:
+        GMAIL_API_TIMEOUT_SECONDS = float(
+            os.environ.get('GMAIL_API_TIMEOUT_SECONDS', '8')
+        )
+    except ValueError as error:
+        raise ImproperlyConfigured(
+            'GMAIL_API_TIMEOUT_SECONDS must be a positive number.'
+        ) from error
+    if (
+        not math.isfinite(GMAIL_API_TIMEOUT_SECONDS)
+        or GMAIL_API_TIMEOUT_SECONDS <= 0
+    ):
+        raise ImproperlyConfigured(
+            'GMAIL_API_TIMEOUT_SECONDS must be a positive number.'
+        )
+    EMAIL_BACKEND = 'principal.email_backends.GmailApiEmailBackend'
 else:
     raise ImproperlyConfigured(
-        'EMAIL_PROVIDER must be either smtp or resend.'
+        'EMAIL_PROVIDER must be smtp, resend, or gmail_api.'
     )
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 

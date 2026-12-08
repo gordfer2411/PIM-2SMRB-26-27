@@ -246,6 +246,7 @@ def inicio(request):
     return render(request, 'principal/inicio.html', {
         'error': error,
         'current_tab': tipo,
+        'google_oauth_enabled': settings.GOOGLE_OAUTH_ENABLED,
     })
 
 

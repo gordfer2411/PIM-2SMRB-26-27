@@ -1,5 +1,5 @@
 
-{% load static %}
+{% load static socialaccount %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -416,10 +416,20 @@
     <!-- GOOGLE Y APPLE -->
     <div id="social-providers" class="grid grid-cols-2 gap-gutter-md">
 
-      <button type="button"
-        class="inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg hover:border-pitch-green transition-colors">
+      {% if google_oauth_enabled %}
+      <form method="post" action="{% provider_login_url 'google' %}" class="w-full">
+        {% csrf_token %}
+        <button type="submit"
+          class="w-full inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg hover:border-pitch-green transition-colors">
+          Google
+        </button>
+      </form>
+      {% else %}
+      <button type="button" disabled
+        class="w-full inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg opacity-50 cursor-not-allowed">
         Google
       </button>
+      {% endif %}
 
       <button type="button"
         class="inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline bg-transparent px-gutter-lg py-gutter-sm font-body text-label-lg hover:border-pitch-green transition-colors">

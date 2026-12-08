@@ -1,20 +1,49 @@
+import base64
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from email import policy
+from email.parser import BytesParser
 from threading import Barrier
-from unittest.mock import patch
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
+from unittest.mock import Mock, patch
 
 from anymail.exceptions import AnymailError
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
+from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core import mail
+from django.core.mail import send_mail
 from django.contrib.staticfiles import finders
 from django.db import close_old_connections
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import (
+    Client,
+    RequestFactory,
+    SimpleTestCase,
+    TestCase,
+    TransactionTestCase,
+    override_settings,
+)
 from django.templatetags.static import static
-from django.urls import reverse
+from django.urls import NoReverseMatch, resolve, reverse
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
+from django.contrib.sessions.middleware import SessionMiddleware
+from allauth.core.exceptions import ImmediateHttpResponse
+from allauth.account.models import EmailAddress as AllauthEmailAddress
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialLogin
+from allauth.socialaccount.providers.google.provider import GoogleProvider
+from requests.exceptions import Timeout
+
+from .authentication import VerifiedAllauthBackend
+from .email_backends import (
+    GMAIL_MESSAGES_SEND_URL,
+    GMAIL_SEND_SCOPE,
+    GOOGLE_TOKEN_URI,
+    GmailApiError,
+)
+from .social_adapters import PachangonSocialAccountAdapter
 
 User = get_user_model()
 
@@ -22,6 +51,25 @@ User = get_user_model()
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class AuthenticationFlowTests(TestCase):
     password = 'Pachangon-Safe-Login-82!'
+
+    def test_allauth_confirmation_route_does_not_expose_default_auth_pages(self):
+        confirmation_url = reverse(
+            'account_confirm_email',
+            kwargs={'key': 'test-confirmation-key'},
+        )
+
+        self.assertEqual(
+            confirmation_url,
+            '/accounts/confirm-email/test-confirmation-key/',
+        )
+        self.assertEqual(
+            resolve(confirmation_url).url_name,
+            'account_confirm_email',
+        )
+        with self.assertRaises(NoReverseMatch):
+            reverse('account_login')
+        with self.assertRaises(NoReverseMatch):
+            reverse('account_signup')
 
     def create_verified_user(self, **kwargs):
         usuario = User.objects.create_user(**kwargs)
@@ -172,6 +220,88 @@ class AuthenticationFlowTests(TestCase):
 
         self.assertContains(response, 'Correo o contraseña incorrectos.')
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_allauth_password_login_still_requires_verified_email(self):
+        usuario = User.objects.create_user(
+            username='alex@example.com',
+            email='alex@example.com',
+            password=self.password,
+        )
+        backend = VerifiedAllauthBackend()
+
+        self.assertIsNone(backend.authenticate(
+            None,
+            username='alex@example.com',
+            password=self.password,
+        ))
+
+        usuario.email_verification.email_verified = True
+        usuario.email_verification.save(update_fields=['email_verified'])
+        self.assertEqual(
+            backend.authenticate(
+                None,
+                username='alex@example.com',
+                password=self.password,
+            ),
+            usuario,
+        )
+
+    @override_settings(GOOGLE_OAUTH_ENABLED=False)
+    def test_google_button_is_disabled_until_credentials_are_configured(self):
+        response = self.client.get(reverse('inicio'))
+
+        self.assertContains(response, 'Google')
+        self.assertContains(response, 'disabled')
+        self.assertContains(response, 'Apple')
+        self.assertNotContains(response, '/accounts/google/login/')
+
+    @override_settings(
+        GOOGLE_OAUTH_ENABLED=True,
+        SOCIALACCOUNT_PROVIDERS={
+            'google': {
+                'APPS': [{
+                    'client_id': 'test-client-id',
+                    'secret': 'test-client-secret',
+                    'key': '',
+                }],
+                'AUTH_PARAMS': {
+                    'access_type': 'online',
+                    'prompt': 'select_account',
+                },
+                'OAUTH_PKCE_ENABLED': True,
+            },
+        },
+    )
+    def test_google_oauth_starts_with_a_csrf_protected_post(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.get(reverse('inicio'))
+        csrf_token = csrf_client.cookies['csrftoken'].value
+        login_url = reverse('google_login')
+
+        rejected_response = csrf_client.post(login_url)
+        response = csrf_client.post(
+            login_url,
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+
+        self.assertEqual(rejected_response.status_code, 403)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(
+            'https://accounts.google.com/'
+        ))
+        authorization_params = parse_qs(urlparse(response.url).query)
+        self.assertEqual(
+            authorization_params['redirect_uri'],
+            ['http://testserver/accounts/google/login/callback/'],
+        )
+        self.assertEqual(
+            authorization_params['prompt'],
+            ['select_account'],
+        )
+        self.assertEqual(
+            authorization_params['code_challenge_method'],
+            ['S256'],
+        )
 
     def test_logout_clears_the_authenticated_session(self):
         self.create_verified_user(
@@ -512,6 +642,235 @@ class AuthenticationFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
 
+class GoogleSocialAccountAdapterTests(TestCase):
+    @override_settings(
+        SOCIALACCOUNT_PROVIDERS={
+            'google': {'EMAIL_AUTHENTICATION': True},
+        },
+    )
+    def test_verified_google_email_matches_existing_account_without_duplicate(self):
+        usuario = User.objects.create_user(
+            username='alex@example.com',
+            email='alex@example.com',
+            password='Pachangon-Safe-Login-82!',
+        )
+        request = RequestFactory().get('/')
+        sociallogin = SocialLogin(
+            user=User(),
+            account=SocialAccount(
+                provider='google',
+                uid='google-subject-123',
+            ),
+            email_addresses=[
+                AllauthEmailAddress(
+                    email='alex@example.com',
+                    verified=True,
+                ),
+            ],
+            provider=GoogleProvider(
+                request,
+                app=SocialApp(
+                    provider='google',
+                    name='Google test app',
+                    client_id='test-client-id',
+                    secret='test-client-secret',
+                ),
+            ),
+        )
+
+        sociallogin.lookup()
+
+        self.assertTrue(sociallogin.is_existing)
+        self.assertEqual(sociallogin.user.pk, usuario.pk)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_google_signup_creates_a_verified_local_account(self):
+        usuario = User(
+            username='',
+            email='alex@example.com',
+            first_name='Alex',
+        )
+        sociallogin = SocialLogin(
+            user=usuario,
+            account=SocialAccount(
+                provider='google',
+                uid='google-subject-123',
+                user=usuario,
+            ),
+            email_addresses=[
+                AllauthEmailAddress(
+                    email='alex@example.com',
+                    verified=True,
+                    primary=True,
+                ),
+            ],
+        )
+        request = RequestFactory().get('/')
+        SessionMiddleware(lambda req: None).process_request(request)
+        request.session.save()
+
+        saved_user = PachangonSocialAccountAdapter().save_user(
+            request,
+            sociallogin,
+        )
+
+        self.assertEqual(saved_user.pk, usuario.pk)
+        self.assertFalse(saved_user.has_usable_password())
+        self.assertTrue(
+            User.objects.get(pk=saved_user.pk)
+            .email_verification.email_verified
+        )
+        self.assertTrue(
+            AllauthEmailAddress.objects.get(
+                user=saved_user,
+                email__iexact='alex@example.com',
+            ).verified
+        )
+        self.assertTrue(saved_user.is_active)
+
+    def make_request(self):
+        request = RequestFactory().get('/')
+        SessionMiddleware(lambda req: None).process_request(request)
+        request.session.save()
+        request._messages = FallbackStorage(request)
+        return request
+
+    def test_unverified_google_signup_uses_pachangon_verification(self):
+        usuario = User(
+            username='',
+            email='alex@example.com',
+            first_name='Alex',
+        )
+        sociallogin = SocialLogin(
+            user=usuario,
+            account=SocialAccount(
+                provider='google',
+                uid='google-subject-456',
+                user=usuario,
+            ),
+            email_addresses=[
+                AllauthEmailAddress(
+                    email='alex@example.com',
+                    verified=False,
+                    primary=True,
+                ),
+            ],
+        )
+        request = self.make_request()
+
+        with patch(
+            'principal.views._enviar_correo_verificacion',
+            return_value=True,
+        ) as send_verification:
+            with self.assertRaises(ImmediateHttpResponse) as raised:
+                PachangonSocialAccountAdapter().save_user(request, sociallogin)
+
+        saved_user = User.objects.get(email='alex@example.com')
+        self.assertEqual(
+            raised.exception.response.url,
+            reverse('verificacion_pendiente'),
+        )
+        self.assertFalse(saved_user.is_active)
+        self.assertFalse(saved_user.email_verification.email_verified)
+        self.assertFalse(
+            AllauthEmailAddress.objects.get(
+                user=saved_user,
+                email__iexact='alex@example.com',
+            ).verified
+        )
+        send_verification.assert_called_once_with(request, saved_user)
+
+    def make_sociallogin(self, user, email, verified):
+        return SimpleNamespace(
+            account=SimpleNamespace(provider='google'),
+            is_existing=True,
+            state={},
+            user=user,
+            email_addresses=[
+                SimpleNamespace(email=email, verified=verified),
+            ],
+        )
+
+    def test_google_login_redirects_to_panel_instead_of_requested_next(self):
+        request = self.make_request()
+        sociallogin = SocialLogin(
+            user=User(email='new@example.com'),
+            account=SocialAccount(provider='google', uid='google-subject-789'),
+            email_addresses=[
+                AllauthEmailAddress(
+                    email='new@example.com',
+                    verified=True,
+                ),
+            ],
+        )
+        sociallogin.state['next'] = 'https://example.net/'
+
+        PachangonSocialAccountAdapter().pre_social_login(request, sociallogin)
+
+        self.assertEqual(
+            sociallogin.get_redirect_url(request),
+            reverse('panel'),
+        )
+
+    def test_verified_google_email_verifies_existing_account(self):
+        usuario = User.objects.create_user(
+            username='alex@example.com',
+            email='alex@example.com',
+            password='Pachangon-Safe-Login-82!',
+            is_active=False,
+        )
+        sociallogin = self.make_sociallogin(
+            usuario,
+            'ALEX@example.com',
+            verified=True,
+        )
+
+        PachangonSocialAccountAdapter().pre_social_login(None, sociallogin)
+
+        usuario.refresh_from_db()
+        self.assertTrue(usuario.is_active)
+        self.assertTrue(usuario.email_verification.email_verified)
+        self.assertTrue(
+            AllauthEmailAddress.objects.get(
+                user=usuario,
+                email__iexact='alex@example.com',
+            ).verified
+        )
+
+    def test_unverified_google_email_does_not_verify_existing_account(self):
+        usuario = User.objects.create_user(
+            username='alex@example.com',
+            email='alex@example.com',
+            password='Pachangon-Safe-Login-82!',
+            is_active=False,
+        )
+        sociallogin = self.make_sociallogin(
+            usuario,
+            'alex@example.com',
+            verified=False,
+        )
+
+        request = self.make_request()
+        with patch(
+            'principal.views._enviar_correo_verificacion',
+            return_value=True,
+        ) as send_verification:
+            with self.assertRaises(ImmediateHttpResponse) as raised:
+                PachangonSocialAccountAdapter().pre_social_login(
+                    request,
+                    sociallogin,
+                )
+
+        usuario.refresh_from_db()
+        self.assertFalse(usuario.is_active)
+        self.assertFalse(usuario.email_verification.email_verified)
+        self.assertEqual(
+            raised.exception.response.url,
+            reverse('verificacion_pendiente'),
+        )
+        send_verification.assert_called_once_with(request, usuario)
+
+
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class ConcurrentRegistrationTests(TransactionTestCase):
     password = 'Pachangon-Concurrent-82!'
@@ -559,3 +918,94 @@ class ConcurrentRegistrationTests(TransactionTestCase):
             1,
         )
         self.assertEqual(len(mail.outbox), 1)
+
+
+@override_settings(
+    EMAIL_BACKEND='principal.email_backends.GmailApiEmailBackend',
+    DEFAULT_FROM_EMAIL='sender@example.com',
+    GMAIL_API_CLIENT_ID='test-client-id',
+    GMAIL_API_CLIENT_SECRET='test-client-secret',
+    GMAIL_API_REFRESH_TOKEN='test-refresh-token',
+    GMAIL_API_TIMEOUT_SECONDS=7.5,
+)
+class GmailApiEmailBackendTests(SimpleTestCase):
+    def test_sends_mime_message_with_only_gmail_send_scope_and_timeout(self):
+        with (
+            patch('principal.email_backends.Credentials') as credentials_factory,
+            patch(
+                'principal.email_backends.AuthorizedSession',
+            ) as session_factory,
+        ):
+            response = Mock()
+            session = session_factory.return_value
+            session.post.return_value = response
+
+            sent_count = send_mail(
+                'Verify your account',
+                'Plain verification body',
+                'sender@example.com',
+                ['recipient@example.com'],
+                html_message='<p>HTML verification body</p>',
+            )
+
+        self.assertEqual(sent_count, 1)
+        credentials_factory.assert_called_once_with(
+            token=None,
+            refresh_token='test-refresh-token',
+            token_uri=GOOGLE_TOKEN_URI,
+            client_id='test-client-id',
+            client_secret='test-client-secret',
+            scopes=[GMAIL_SEND_SCOPE],
+        )
+        session_factory.assert_called_once_with(
+            credentials_factory.return_value,
+            max_refresh_attempts=1,
+            refresh_timeout=7.5,
+        )
+        session.post.assert_called_once()
+        self.assertEqual(
+            session.post.call_args.args[0],
+            GMAIL_MESSAGES_SEND_URL,
+        )
+        self.assertEqual(session.post.call_args.kwargs['timeout'], 7.5)
+        response.raise_for_status.assert_called_once_with()
+        session.close.assert_called_once_with()
+
+        raw_message = session.post.call_args.kwargs['json']['raw']
+        decoded_message = base64.urlsafe_b64decode(raw_message)
+        parsed_message = BytesParser(policy=policy.default).parsebytes(
+            decoded_message,
+        )
+        self.assertEqual(parsed_message['To'], 'recipient@example.com')
+        self.assertEqual(parsed_message['From'], 'sender@example.com')
+        self.assertEqual(
+            parsed_message.get_body(preferencelist=('plain',)).get_content().strip(),
+            'Plain verification body',
+        )
+        self.assertEqual(
+            parsed_message.get_body(preferencelist=('html',)).get_content().strip(),
+            '<p>HTML verification body</p>',
+        )
+
+    def test_translates_api_timeouts_to_the_existing_mail_error_path(self):
+        with (
+            patch('principal.email_backends.Credentials'),
+            patch(
+                'principal.email_backends.AuthorizedSession',
+            ) as session_factory,
+        ):
+            session = session_factory.return_value
+            session.post.side_effect = Timeout('unreported transport detail')
+
+            with self.assertRaises(GmailApiError) as raised:
+                send_mail(
+                    'Verify your account',
+                    'Plain verification body',
+                    'sender@example.com',
+                    ['recipient@example.com'],
+                    html_message='<p>HTML verification body</p>',
+                )
+
+        self.assertIsInstance(raised.exception, OSError)
+        self.assertEqual(str(raised.exception), 'Gmail API request failed.')
+        session.close.assert_called_once_with()
