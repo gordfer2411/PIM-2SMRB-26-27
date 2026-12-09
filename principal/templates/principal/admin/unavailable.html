@@ -1,0 +1,6 @@
+{% extends "principal/admin/base_admin.html" %}
+
+{% block admin_content %}
+{% include "principal/admin/unavailable_notice.html" with missing_tables=missing_tables %}
+<a href="{% url back_url %}" class="mt-5 inline-flex rounded-xl border border-slate-300 px-5 py-3 font-bold text-slate-700 hover:bg-slate-50">Volver a la sección</a>
+{% endblock %}

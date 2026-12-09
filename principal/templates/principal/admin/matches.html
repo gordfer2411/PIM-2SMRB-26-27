@@ -1,0 +1,37 @@
+{% extends "principal/admin/base_admin.html" %}
+
+{% block admin_content %}
+{% if available %}
+<div class="mb-4 flex justify-end">
+  <a href="{% url 'admin_match_create' %}" class="inline-flex items-center gap-2 rounded-xl bg-green-500 px-5 py-3 font-extrabold text-slate-950 transition hover:bg-green-400">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>Añadir partido
+  </a>
+</div>
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[760px] text-left text-sm">
+      <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+        <tr><th class="px-3 py-3">Partido</th><th class="px-3 py-3">Campo</th><th class="px-3 py-3">Fecha de reserva</th><th class="px-3 py-3">Jugadores</th><th class="px-3 py-3">Acción</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for match in matches %}
+        <tr>
+          <td class="px-3 py-4 font-bold text-slate-900">{{ match.descripcion|default:"Partido"|truncatechars:60 }}</td>
+          <td class="px-3 py-4 text-slate-600">{{ match.reserva.campo.nombre }}</td>
+          <td class="px-3 py-4 text-slate-600">{{ match.reserva.fecha_inicio|date:"d/m/Y H:i" }}</td>
+          <td class="px-3 py-4 text-slate-600">{{ match.max_jugadores }}</td>
+          <td class="px-3 py-4"><a href="{% url 'admin_match_edit' match.pk %}" class="font-bold text-green-800 underline-offset-2 hover:underline">Editar</a></td>
+        </tr>
+        {% empty %}
+        <tr><td class="px-3 py-8 text-center text-slate-500" colspan="5">No hay partidos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "principal/admin/pagination.html" with page_obj=matches %}
+</section>
+<p class="mt-4 text-xs text-slate-500">Los partidos se vinculan a reservas existentes. No se ofrecen acciones para eliminar partidos ni modificar jugadores inscritos.</p>
+{% else %}
+{% include "principal/admin/unavailable_notice.html" with missing_tables=missing_tables %}
+{% endif %}
+{% endblock %}

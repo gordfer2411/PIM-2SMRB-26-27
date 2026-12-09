@@ -1,0 +1,35 @@
+{% extends "principal/base_panel.html" %}
+
+{% block title %}{{ page_title }} — Pachangón{% endblock %}
+
+{% block content %}
+<section class="pt-8">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="text-sm font-extrabold uppercase tracking-widest text-green-700">Administración</p>
+      <h1 class="mt-1 font-['Anton'] text-4xl tracking-wide sm:text-5xl">{{ page_title }}</h1>
+      <p class="mt-2 text-sm text-slate-500">Gestiona Pachangón con permisos protegidos en el servidor.</p>
+    </div>
+    <a href="{% url 'panel' %}" class="rounded-full border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-green-500 hover:text-green-700">
+      Volver a Pachangón
+    </a>
+  </div>
+
+  <nav class="mb-7 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2" aria-label="Secciones de administración">
+    <div class="flex min-w-max gap-1">
+      {% url 'admin_dashboard' as dashboard_url %}
+      <a href="{{ dashboard_url }}" class="rounded-xl px-4 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'admin_dashboard' %}bg-green-100 text-green-800{% else %}text-slate-600 hover:bg-slate-100{% endif %}" {% if request.resolver_match.url_name == 'admin_dashboard' %}aria-current="page"{% endif %}>Resumen</a>
+      {% url 'admin_users' as users_url %}
+      <a href="{{ users_url }}" class="rounded-xl px-4 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'admin_users' or request.resolver_match.url_name == 'admin_user_edit' %}bg-green-100 text-green-800{% else %}text-slate-600 hover:bg-slate-100{% endif %}" {% if request.resolver_match.url_name == 'admin_users' or request.resolver_match.url_name == 'admin_user_edit' %}aria-current="page"{% endif %}>Usuarios</a>
+      {% url 'admin_fields' as fields_url %}
+      <a href="{{ fields_url }}" class="rounded-xl px-4 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'admin_fields' or request.resolver_match.url_name == 'admin_field_create' or request.resolver_match.url_name == 'admin_field_edit' %}bg-green-100 text-green-800{% else %}text-slate-600 hover:bg-slate-100{% endif %}" {% if request.resolver_match.url_name == 'admin_fields' or request.resolver_match.url_name == 'admin_field_create' or request.resolver_match.url_name == 'admin_field_edit' %}aria-current="page"{% endif %}>Campos</a>
+      {% url 'admin_matches' as matches_url %}
+      <a href="{{ matches_url }}" class="rounded-xl px-4 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'admin_matches' or request.resolver_match.url_name == 'admin_match_create' or request.resolver_match.url_name == 'admin_match_edit' %}bg-green-100 text-green-800{% else %}text-slate-600 hover:bg-slate-100{% endif %}" {% if request.resolver_match.url_name == 'admin_matches' or request.resolver_match.url_name == 'admin_match_create' or request.resolver_match.url_name == 'admin_match_edit' %}aria-current="page"{% endif %}>Partidos</a>
+      {% url 'admin_administrators' as administrators_url %}
+      <a href="{{ administrators_url }}" class="rounded-xl px-4 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'admin_administrators' %}bg-green-100 text-green-800{% else %}text-slate-600 hover:bg-slate-100{% endif %}" {% if request.resolver_match.url_name == 'admin_administrators' %}aria-current="page"{% endif %}>Administradores</a>
+    </div>
+  </nav>
+
+  {% block admin_content %}{% endblock %}
+</section>
+{% endblock %}

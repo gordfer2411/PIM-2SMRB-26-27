@@ -31,6 +31,9 @@
           <a href="{% url 'partidos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'partidos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'partidos' %}aria-current="page"{% endif %} data-i18n="nav.matches">Partidos</a>
           <a href="{% url 'mis_partidos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'mis_partidos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'mis_partidos' %}aria-current="page"{% endif %} data-i18n="nav.myMatches">Mis partidos</a>
           <a href="{% url 'mis_equipos' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name == 'mis_equipos' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name == 'mis_equipos' %}aria-current="page"{% endif %} data-i18n="nav.myTeams">Mis equipos</a>
+          {% if request.user.is_active and request.user.is_staff %}
+          <a href="{% url 'admin_dashboard' %}" class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold {% if request.resolver_match.url_name|slice:':6' == 'admin_' %}bg-green-100 text-green-800{% else %}text-slate-600 transition hover:bg-slate-100 hover:text-green-700{% endif %}" {% if request.resolver_match.url_name|slice:':6' == 'admin_' %}aria-current="page"{% endif %} data-i18n="nav.admin">Administración</a>
+          {% endif %}
         </div>
       </nav>
 
@@ -68,7 +71,7 @@
 
   <main class="mx-auto max-w-7xl px-5 pb-16">
     {% for message in messages %}
-    <div role="status" class="mt-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800" data-i18n-message="{{ message }}">
+    <div role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}" class="mt-5 rounded-lg p-3 text-sm {% if 'error' in message.tags %}border border-amber-200 bg-amber-50 text-amber-900{% elif 'info' in message.tags %}border border-slate-200 bg-slate-100 text-slate-700{% else %}border border-green-200 bg-green-50 text-green-800{% endif %}" data-i18n-message="{{ message }}">
       {{ message }}
     </div>
     {% endfor %}
